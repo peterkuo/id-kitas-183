@@ -1,0 +1,49 @@
+# id-kitas-183 接手紀錄
+
+## 專案定位與地區標記
+- **產品名稱**：印尼 183 天稅務居民與 KITAS（ID 183-Day Tax & KITAS）
+- **Slug / Repo**：`id-kitas-183` / `peterkuo/id-kitas-183`
+- **地區分類**：**(A) 類硬地區限定 App**，ISO 3166-1 alpha-2 地區代碼：**`ID`**（公開清單 `webApps` 標記 `data-region="ID"`）。
+- **語系政策**：依 `webapp-kit/languages.md` 豁免條款，產品內文 UI 提供 `id` + `en`（其餘首選語系自動回退 `en`）；`tools/directory-names.json` 已填齊全 18 語系簡短名稱並附印尼地區標示。
+- **目前版本**：`v001 · Beta`（`version.js` 為 `v001`，頁首顯示 `v001 · Beta by TaiOne`）。
+
+## 預覽編號與離線單檔
+- 執行 `node tools/icons.mjs` 產生圖示、`node tools/prepare-preview.mjs` 確認 `v001` 並建置 `offline.html`。
+- `offline.html` 為單檔零 CDN 離線包，僅保留 `#moreApps` 與 `#feedback` 外部白名單連結，含完整 MIT License。
+
+## 本機預覽、測試與發布指令
+```sh
+node tools/icons.mjs
+node tools/prepare-preview.mjs
+node --test tools/verify.mjs
+node tools/preview.mjs
+```
+共用庫品質閘門：
+```sh
+node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs id-kitas-183 --strict
+node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs id-kitas-183
+```
+
+## GitHub 儲存庫、Pages 與公開目錄狀態
+- **目前發布狀態**：本機已初始化獨立 Git 倉（`main` 分支）並完成驗收與乾淨提交；**待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 `directory-queue`**（嚴守單線解耦流程，未自行執行 `gh repo create` 或 `git push`）。
+- **預計目標網址**：`https://github.com/peterkuo/id-kitas-183`、`https://peterkuo.github.io/id-kitas-183/`（Public，`main` `/` 根目錄部署）。
+- **公開清單投遞規格**：`data-region="ID"`、類別 **(A) 類硬地區限定**、`Beta` 標籤。
+- **Local 測試清單**：已透過 `catalog.mjs --add id-kitas-183 "ID 183-Day Tax & KITAS"` 登記。
+
+## 已測項目與結果
+- `node tools/icons.mjs`：PASS（產出 180/192/512 PNG 圖示）
+- `node tools/prepare-preview.mjs`：PASS（`v001`，建置 `offline.html`）
+- `node --test tools/verify.mjs`：全數 PASS（核心 183 天／KITAS／KITAP／MERP／PPh 26 vs 21 數學驗證、語系回退、18 語 `directory-names.json`、離線白名單與 SW 一致性）
+- `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs id-kitas-183 --strict`：PASS（0 error, 0 warn）
+- `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs id-kitas-183`：PASS（5/5 gates）
+
+## 免責與法規常數依據
+- 主畫面結果區與「？」說明頁均明示「僅供本機試算參考，非正式法律／稅務／財務意見」。
+- 法規常數（2025–2026）：
+  - 稅務居民 183 天門檻（滾動 12 個月期間 >183 天為 WPDN）：UU PPh Pasal 2(3)-(4) & PMK-18/PMK.03/2021（含特定外籍專業人士 4 年屬地豁免提醒與 P3B 租稅協定備註）。
+  - WPLN PPh 26（毛額 20% 扣繳）vs WPDN PPh 21/OP 累進稅率（5%–35%，PTKP TK/0 Rp 54,000,000）：UU HPP No. 7/2021。
+  - KITAS（到期前 30 天展延窗口）、KITAP（90–30 天窗口、2 年期 MERP 提醒）與逾期罰鍰 Rp 1,000,000／日：Permenkumham No. 22/2023 & PP No. 28/2019。
+
+## 已知限制與下一步
+- **待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 `directory-queue`**。
+- 轉正（移除 `Beta`）前可補齊 5 角色黑盒假人驗貨（Persona QA）與實機 Safari / Chrome 安裝測試。

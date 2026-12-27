@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="ID 183-Day Tax &amp; KITAS — Indonesia rolling 12-month 183-day tax residency counter (WPDN vs WPLN 20% PPh 26), KITAS/KITAP extension window, and MERP tracker.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ID 183-Day Tax &amp; KITAS">
+  <meta property="og:description" content="Track Indonesia's 183-day tax residency threshold, WPDN vs 20% PPh 26 tax, KITAS/KITAP renewal window, and MERP re-entry expiry offline.">
+  <title>ID 183-Day Tax &amp; KITAS</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">ID 183-Day Tax &amp; KITAS</strong>
+          <span class="region-badge" data-text="regionBadge">ID Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Indonesia 12-month presence</span>
+        <span id="taxStatusPill" class="status-pill" data-status="wpln">WPLN · ≤183d (20% PPh 26)</span>
+      </div>
+      <div class="hero-metric">
+        <output id="daysCountValue" class="num" dir="ltr">0 d</output>
+        <span id="daysSubMetric" class="sub-metric num"></span>
+      </div>
+      <div class="progress-track" aria-hidden="true">
+        <div id="presenceBar" class="progress-fill"></div>
+        <div class="progress-mark"></div>
+      </div>
+      <div class="hero-foot">
+        <span class="muted" data-text="windowLabel">Rolling 12-mo window</span>
+        <strong id="windowRange" class="num" dir="ltr">—</strong>
+      </div>
+      <div class="svg-wrap">
+        <svg id="presenceSvg" viewBox="0 0 640 164" role="img" aria-label="12-month presence radar"></svg>
+      </div>
+    </section>
+
+    <section class="card permit-card">
+      <div class="section-head">
+        <h2 class="section-title" data-text="permitHeading">KITAS / KITAP &amp; MERP Tracker</h2>
+        <div class="seg-pair" role="group" aria-label="Stay permit type">
+          <button id="typeKitas" type="button" class="mode-btn" data-permit="kitas" data-text="typeKitas">KITAS (ITAS)</button>
+          <button id="typeKitap" type="button" class="mode-btn" data-permit="kitap" data-text="typeKitap">KITAP (ITAP)</button>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="permitExpiry" class="label" data-text="permitExpiryLabel">Permit expiry</label>
+          <input id="permitExpiry" type="date">
+          <div class="status-row">
+            <span id="permitDaysBadge" class="badge-num num" dir="ltr">—</span>
+            <span id="permitStatusPill" class="mini-pill" data-status="active">—</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="merpExpiry" class="label" data-text="merpExpiryLabel">MERP (IMK) expiry</label>
+          <input id="merpExpiry" type="date">
+          <div class="status-row">
+            <span id="merpDaysBadge" class="badge-num num" dir="ltr">—</span>
+            <span id="merpStatusPill" class="mini-pill" data-status="active">—</span>
+          </div>
+        </div>
+      </div>
+
+      <p id="merpWarning" class="warn-banner" hidden></p>
+    </section>
+
+    <section class="card stays-card">
+      <div class="section-head">
+        <h2 class="section-title" data-text="staysHeading">Indonesia Stay Log</h2>
+        <div class="ref-wrap">
+          <label for="refDate" class="muted" data-text="refDateLabel">Check date</label>
+          <input id="refDate" type="date">
+          <button id="todayBtn" type="button" class="pill-sm" data-text="todayBtn">Today</button>
+        </div>
+      </div>
+
+      <div class="add-stay-grid">
+        <div class="field">
+          <label for="newEntry" class="label" data-text="entryLabel">Entry</label>
+          <input id="newEntry" type="date">
+        </div>
+        <div class="field">
+          <label for="newExit" class="label" data-text="exitLabel">Exit</label>
+          <input id="newExit" type="date">
+        </div>
+        <button id="addStayBtn" type="button" class="btn-primary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span data-text="addStay">Add stay</span>
+        </button>
+      </div>
+
+      <ul id="stayList" class="stay-list"></ul>
+      <p id="staysEmpty" class="muted empty-note" hidden data-text="staysEmpty"></p>
+    </section>
+
+    <section class="card tax-card">
+      <div class="section-head">
+        <h2 class="section-title" data-text="taxHeading">WPLN (20% PPh 26) vs WPDN (PPh 21)</h2>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="incomeMillion" class="label" data-text="incomeLabel">Annual ID-sourced gross (M IDR)</label>
+          <div class="stepper">
+            <button id="incomeDown" type="button" aria-label="-30">−30</button>
+            <input id="incomeMillion" type="number" inputmode="numeric" min="0" max="20000" step="10" value="360">
+            <button id="incomeUp" type="button" aria-label="+30">+30</button>
+          </div>
+          <input id="incomeRange" type="range" min="60" max="2500" step="10" value="360" aria-label="Annual income slider">
+        </div>
+
+        <div class="field">
+          <label for="ptkpSelect" class="label" data-text="ptkpLabel">PTKP status</label>
+          <select id="ptkpSelect">
+            <option value="TK/0">TK/0 (Rp 54.0M)</option>
+            <option value="K/0">K/0 (Rp 58.5M)</option>
+            <option value="K/1">K/1 (Rp 63.0M)</option>
+            <option value="K/2">K/2 (Rp 67.5M)</option>
+            <option value="K/3">K/3 (Rp 72.0M)</option>
+          </select>
+          <small id="taxDiffNote" class="muted num"></small>
+        </div>
+      </div>
+
+      <div class="tax-compare">
+        <div id="wplnBox" class="tax-cell">
+          <span data-text="wplnLabel">WPLN · 20% PPh 26</span>
+          <strong id="wplnTaxVal" class="num" dir="ltr">Rp 0</strong>
+          <small id="wplnRateVal" class="muted num" dir="ltr">20.0%</small>
+        </div>
+        <div id="wpdnBox" class="tax-cell">
+          <span data-text="wpdnLabel">WPDN · UU HPP PPh 21</span>
+          <strong id="wpdnTaxVal" class="num" dir="ltr">Rp 0</strong>
+          <small id="wpdnRateVal" class="muted num" dir="ltr">0.0%</small>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; 2025–2026 Constants</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="id-kitas-183.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=id-kitas-183&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
