@@ -1,233 +1,236 @@
 <!doctype html>
-<html lang="en">
+<html lang="id" data-region="ID">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="ID 183-Day Tax &amp; KITAS — Indonesia rolling 12-month 183-day tax residency counter (WPDN vs WPLN 20% PPh 26), KITAS/KITAP extension window, and MERP tracker.">
+  <meta name="theme-color" content="#225443">
+  <meta name="description" content="Kalkulator offline status Subjek Pajak Dalam Negeri (SPDN) vs Luar Negeri (SPLN) Indonesia: aturan 183 hari UU PPh Pasal 2, KITAS/KITAP, PMK 18/2021 WNI, dan perbandingan PPh 21 vs PPh 26 (20%).">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="ID 183-Day Tax &amp; KITAS">
-  <meta property="og:description" content="Track Indonesia's 183-day tax residency threshold, WPDN vs 20% PPh 26 tax, KITAS/KITAP renewal window, and MERP re-entry expiry offline.">
-  <title>ID 183-Day Tax &amp; KITAS</title>
+  <meta property="og:title" content="Pajak 183 Hari &amp; KITAS (Indonesia) — SPDN vs SPLN">
+  <meta property="og:description" content="Cek status SPDN vs SPLN Indonesia berdasarkan UU PPh Pasal 2 (>183 hari &amp; KITAS/KITAP), PMK 18/2021 WNI di luar negeri, serta perbandingan PPh 21 progresif dan PPh 26 (20%) secara offline.">
+  <title>Pajak 183 Hari &amp; KITAS (Indonesia) — SPDN vs SPLN 2026</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://taione.goatcounter.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/app-192.png">
+  <link rel="icon" href="./icons/app-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="./icons/app-180.png">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-shell.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
-  <script defer src="./versions.js"></script>
   <!-- /web:head -->
 </head>
 <body>
-  <main>
+  <a class="skip-link" href="#main" data-text="skipToMain">Langsung ke kalkulator</a>
+  <main id="main">
     <header class="topbar">
       <div class="brand">
         <div class="title-row">
-          <strong id="appTitle">ID 183-Day Tax &amp; KITAS</strong>
-          <span class="region-badge" data-text="regionBadge">ID Only</span>
+          <svg class="brand-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5"></rect>
+            <path d="M7 9.5h10M8.5 5.5v3M15.5 5.5v3M7.5 14.5h9M14 12.5v4" fill="none"></path>
+          </svg>
+          <strong data-text="appName">Pajak 183 Hari &amp; KITAS</strong>
         </div>
-        <span class="ver-wrap" dir="ltr">
-          <small id="version"></small>
-          <small class="beta-tag">· Beta</small>
-          <small class="byline">by TaiOne</small>
-        </span>
+        <span class="sub" data-text="appSub">UU PPh Pasal 2 · PMK 18/2021 · SPDN vs SPLN · PPh 21 &amp; PPh 26</span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
-        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+        <label class="sr-only" for="langSelect" data-text="langLabel">Bahasa</label>
+        <select id="langSelect" class="lang-select" aria-label="Language">
+          <option value="id" selected>ID</option>
+          <option value="en">EN</option>
+          <option value="zh-TW">繁體中文</option>
+        </select>
+        <a id="offline" class="btn-ghost" href="./offline.html" download="id-kitas-183-offline.html" data-text="offlineSave" data-title="offlineTitle">Versi offline</a>
+        <button id="aboutBtn" type="button" class="btn-ghost" data-text="about">Tentang</button>
       </div>
     </header>
 
-    <section class="card hero-card" aria-live="polite">
-      <div class="hero-head">
-        <span class="label" data-text="heroLabel">Indonesia 12-month presence</span>
-        <span id="taxStatusPill" class="status-pill" data-status="wpln">WPLN · ≤183d (20% PPh 26)</span>
-      </div>
-      <div class="hero-metric">
-        <output id="daysCountValue" class="num" dir="ltr">0 d</output>
-        <span id="daysSubMetric" class="sub-metric num"></span>
-      </div>
-      <div class="progress-track" aria-hidden="true">
-        <div id="presenceBar" class="progress-fill"></div>
-        <div class="progress-mark"></div>
-      </div>
-      <div class="hero-foot">
-        <span class="muted" data-text="windowLabel">Rolling 12-mo window</span>
-        <strong id="windowRange" class="num" dir="ltr">—</strong>
-      </div>
-      <div class="svg-wrap">
-        <svg id="presenceSvg" viewBox="0 0 640 164" role="img" aria-label="12-month presence radar"></svg>
-      </div>
+    <div class="law-banner" role="note">
+      <span class="law-pill" data-text="lawBadge">DJP Indonesia (2021–2026) · Aturan &gt;183 Hari · KITAS/KITAP · PMK 18/2021 WNI</span>
+    </div>
+
+    <div id="alertHost" class="alert-host" aria-live="polite"></div>
+
+    <section class="mobile-summary-strip" aria-label="Ringkasan Status Pajak 183 Hari">
+      <div class="ms-item"><span data-text="msStatus">Status</span><strong id="msStatusVal">SPDN</strong></div>
+      <div class="ms-item"><span data-text="msTax">Pajak</span><strong id="msTaxVal">Rp 45,5 jt</strong></div>
+      <div class="ms-item"><span data-text="msSafe">Sisa Aman</span><strong id="msSafeVal">0 hari</strong></div>
     </section>
 
-    <section class="card permit-card">
-      <div class="section-head">
-        <h2 class="section-title" data-text="permitHeading">KITAS / KITAP &amp; MERP Tracker</h2>
-        <div class="seg-pair" role="group" aria-label="Stay permit type">
-          <button id="typeKitas" type="button" class="mode-btn" data-permit="kitas" data-text="typeKitas">KITAS (ITAS)</button>
-          <button id="typeKitap" type="button" class="mode-btn" data-permit="kitap" data-text="typeKitap">KITAP (ITAP)</button>
+    <div class="calc-grid">
+      <section class="panel inputs-panel" aria-labelledby="inputsHeading">
+        <div class="section-head">
+          <h1 id="inputsHeading" data-text="inputsHeading">Status Kewarganegaraan, Hari Hadir &amp; Penghasilan</h1>
+          <button id="resetBtn" type="button" class="btn-sm" data-text="resetBtn">Reset</button>
         </div>
-      </div>
 
-      <div class="num-grid">
-        <div class="field">
-          <label for="permitExpiry" class="label" data-text="permitExpiryLabel">Permit expiry</label>
-          <input id="permitExpiry" type="date">
-          <div class="status-row">
-            <span id="permitDaysBadge" class="badge-num num" dir="ltr">—</span>
-            <span id="permitStatusPill" class="mini-pill" data-status="active">—</span>
+        <div class="preset-row" role="group" aria-label="Skenario cepat">
+          <button type="button" class="chip" data-preset="wna184Spdn" data-text="presetWna184">WNA 184h (SPDN)</button>
+          <button type="button" class="chip" data-preset="wna183Spln" data-text="presetWna183">WNA 183h (SPLN)</button>
+          <button type="button" class="chip" data-preset="wna90KitasSpdn" data-text="presetWnaKitas">WNA 90h + KITAS</button>
+          <button type="button" class="chip" data-preset="wni100Pmk18Spln" data-text="presetWniPmk18">WNI 100h PMK 18</button>
+        </div>
+
+        <div class="fields-grid">
+          <div class="field field-wide">
+            <label for="isWni" data-text="lblIsWni">Kewarganegaraan</label>
+            <select id="isWni" name="isWni">
+              <option value="false" data-text="optWna" selected>WNA (Warga Negara Asing)</option>
+              <option value="true" data-text="optWni">WNI (Warga Negara Indonesia)</option>
+            </select>
+            <small class="hint" data-text="hintIsWni">WNA diuji dengan &gt;183 hari atau KITAS/niat tinggal; WNI dianggap SPDN kecuali memenuhi seluruh syarat PMK 18/2021.</small>
+          </div>
+
+          <div class="field field-wide">
+            <label for="daysInIndonesia12m" data-text="lblDays">Jumlah Hari di Indonesia (Periode 12 Bulan)</label>
+            <input id="daysInIndonesia12m" name="daysInIndonesia12m" type="text" inputmode="numeric" autocomplete="off" value="184">
+            <small class="hint" data-text="hintDays">Bilangan bulat 0–366 hari kehadiran fisik di Indonesia dalam jangka waktu 12 bulan.</small>
+          </div>
+
+          <div class="field field-wide">
+            <label for="hasKitasOrIntent" data-text="lblKitas">KITAS / KITAP atau Niat Bertempat Tinggal (WNA)</label>
+            <select id="hasKitasOrIntent" name="hasKitasOrIntent">
+              <option value="false" data-text="optNo" selected>Tidak</option>
+              <option value="true" data-text="optYes">Ya</option>
+            </select>
+            <small class="hint" data-text="hintKitas">Untuk WNA: memegang KITAS/KITAP atau berniat tinggal di Indonesia langsung menjadikan SPDN meski ≤183 hari.</small>
+          </div>
+
+          <div class="field field-wide">
+            <label for="meetsPmk18AbroadCriteria" data-text="lblPmk18">Memenuhi Syarat PMK 18/2021 + SKT SPLN DJP (WNI)</label>
+            <select id="meetsPmk18AbroadCriteria" name="meetsPmk18AbroadCriteria">
+              <option value="false" data-text="optNo" selected>Tidak</option>
+              <option value="true" data-text="optYes">Ya</option>
+            </select>
+            <small class="hint" data-text="hintPmk18">Untuk WNI ≤183 hari di RI: memiliki tempat tinggal tetap, pusat kegiatan utama, subjek pajak luar negeri, dan Surat Keterangan SPLN dari DJP.</small>
+          </div>
+
+          <div class="field">
+            <label for="annualIncomeIdr" data-text="lblIncome">Penghasilan Bruto Tahunan (IDR)</label>
+            <input id="annualIncomeIdr" name="annualIncomeIdr" type="text" inputmode="numeric" autocomplete="off" value="360000000">
+            <small class="hint" data-text="hintIncome">Bilangan bulat Rupiah tanpa pemisah (0–50.000.000.000) untuk perbandingan PPh 21 vs PPh 26.</small>
+          </div>
+
+          <div class="field">
+            <label for="ptkpCode" data-text="lblPtkp">Status PTKP (untuk PPh 21 SPDN)</label>
+            <select id="ptkpCode" name="ptkpCode">
+              <option value="TK/0" data-text="ptkpTk0" selected>TK/0 — Rp 54.000.000</option>
+              <option value="K/0" data-text="ptkpK0">K/0 — Rp 58.500.000</option>
+              <option value="K/1" data-text="ptkpK1">K/1 — Rp 63.000.000</option>
+              <option value="K/2" data-text="ptkpK2">K/2 — Rp 67.500.000</option>
+              <option value="K/3" data-text="ptkpK3">K/3 — Rp 72.000.000</option>
+            </select>
           </div>
         </div>
 
-        <div class="field">
-          <label for="merpExpiry" class="label" data-text="merpExpiryLabel">MERP (IMK) expiry</label>
-          <input id="merpExpiry" type="date">
-          <div class="status-row">
-            <span id="merpDaysBadge" class="badge-num num" dir="ltr">—</span>
-            <span id="merpStatusPill" class="mini-pill" data-status="active">—</span>
+        <div class="storage-bar">
+          <label class="toggle-label">
+            <input id="saveToggle" type="checkbox">
+            <span data-text="saveToggle">Simpan pengaturan di browser ini</span>
+          </label>
+          <div class="clear-controls">
+            <button id="clearSavedBtn" type="button" class="btn-sm" hidden data-text="clearSaved">Hapus data tersimpan</button>
+            <button id="confirmClearBtn" type="button" class="btn-sm btn-danger" hidden data-text="confirmClear">Konfirmasi hapus?</button>
+            <button id="cancelClearBtn" type="button" class="btn-sm" hidden data-text="cancelBtn">Batal</button>
           </div>
         </div>
-      </div>
+      </section>
 
-      <p id="merpWarning" class="warn-banner" hidden></p>
-    </section>
-
-    <section class="card stays-card">
-      <div class="section-head">
-        <h2 class="section-title" data-text="staysHeading">Indonesia Stay Log</h2>
-        <div class="ref-wrap">
-          <label for="refDate" class="muted" data-text="refDateLabel">Check date</label>
-          <input id="refDate" type="date">
-          <button id="todayBtn" type="button" class="pill-sm" data-text="todayBtn">Today</button>
-        </div>
-      </div>
-
-      <div class="add-stay-grid">
-        <div class="field">
-          <label for="newEntry" class="label" data-text="entryLabel">Entry</label>
-          <input id="newEntry" type="date">
-        </div>
-        <div class="field">
-          <label for="newExit" class="label" data-text="exitLabel">Exit</label>
-          <input id="newExit" type="date">
-        </div>
-        <button id="addStayBtn" type="button" class="btn-primary">
-          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          <span data-text="addStay">Add stay</span>
-        </button>
-      </div>
-
-      <ul id="stayList" class="stay-list"></ul>
-      <p id="staysEmpty" class="muted empty-note" hidden data-text="staysEmpty"></p>
-    </section>
-
-    <section class="card tax-card">
-      <div class="section-head">
-        <h2 class="section-title" data-text="taxHeading">WPLN (20% PPh 26) vs WPDN (PPh 21)</h2>
-      </div>
-
-      <div class="num-grid">
-        <div class="field">
-          <label for="incomeMillion" class="label" data-text="incomeLabel">Annual ID-sourced gross (M IDR)</label>
-          <div class="stepper">
-            <button id="incomeDown" type="button" aria-label="-30">−30</button>
-            <input id="incomeMillion" type="number" inputmode="numeric" min="0" max="20000" step="10" value="360">
-            <button id="incomeUp" type="button" aria-label="+30">+30</button>
+      <section class="panel results-panel" aria-labelledby="resultsHeading">
+        <div class="section-head">
+          <h2 id="resultsHeading" data-text="resultsHeading">Hasil Status Pajak &amp; Perbandingan PPh</h2>
+          <div class="action-row">
+            <button id="copyBtn" type="button" class="btn-sm" data-text="copyBtn">Salin</button>
+            <button id="csvBtn" type="button" class="btn-sm" data-text="csvBtn">Ekspor CSV</button>
+            <button id="shareBtn" type="button" class="btn-sm" data-text="shareBtn">Bagikan</button>
+            <button id="printBtn" type="button" class="btn-sm" data-text="printBtn">Cetak A4</button>
           </div>
-          <input id="incomeRange" type="range" min="60" max="2500" step="10" value="360" aria-label="Annual income slider">
         </div>
 
-        <div class="field">
-          <label for="ptkpSelect" class="label" data-text="ptkpLabel">PTKP status</label>
-          <select id="ptkpSelect">
-            <option value="TK/0">TK/0 (Rp 54.0M)</option>
-            <option value="K/0">K/0 (Rp 58.5M)</option>
-            <option value="K/1">K/1 (Rp 63.0M)</option>
-            <option value="K/2">K/2 (Rp 67.5M)</option>
-            <option value="K/3">K/3 (Rp 72.0M)</option>
-          </select>
-          <small id="taxDiffNote" class="muted num"></small>
-        </div>
-      </div>
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
 
-      <div class="tax-compare">
-        <div id="wplnBox" class="tax-cell">
-          <span data-text="wplnLabel">WPLN · 20% PPh 26</span>
-          <strong id="wplnTaxVal" class="num" dir="ltr">Rp 0</strong>
-          <small id="wplnRateVal" class="muted num" dir="ltr">20.0%</small>
+        <div class="kpi-grid">
+          <div class="kpi kpi-primary">
+            <span class="kpi-label" data-text="kpiStatus">Status Subjek Pajak</span>
+            <strong id="kpiStatusVal" class="kpi-value">SPDN</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiScope">Cakupan Pemajakan</span>
+            <strong id="kpiScopeVal" class="kpi-value">Global</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiApplicableTax">Estimasi Pajak Berlaku</span>
+            <strong id="kpiApplicableTaxVal" class="kpi-value">Rp 45.500.000</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiSafeDays">Sisa Hari Aman (≤183h)</span>
+            <strong id="kpiSafeDaysVal" class="kpi-value">0 hari</strong>
+          </div>
         </div>
-        <div id="wpdnBox" class="tax-cell">
-          <span data-text="wpdnLabel">WPDN · UU HPP PPh 21</span>
-          <strong id="wpdnTaxVal" class="num" dir="ltr">Rp 0</strong>
-          <small id="wpdnRateVal" class="muted num" dir="ltr">0.0%</small>
-        </div>
-      </div>
 
-      <div class="action-row">
-        <button id="copySummary" type="button" class="btn-secondary">
-          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-          <span data-text="copySummary">Copy summary</span>
-        </button>
-        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
-      </div>
-      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+        <div class="breakdown-block">
+          <h3 data-text="breakdownHeading">Rincian UU PPh Pasal 2, PMK 18/2021 &amp; Estimasi PPh</h3>
+          <dl class="kv-list">
+            <div><dt data-text="rowResidency">Status Subjek Pajak</dt><dd id="rowResidencyVal">—</dd></div>
+            <div><dt data-text="rowTaxScope">Cakupan Penghasilan Kena Pajak</dt><dd id="rowTaxScopeVal">—</dd></div>
+            <div><dt data-text="rowDaysInId">Hari Hadir di Indonesia (12 Bln)</dt><dd id="rowDaysInIdVal">—</dd></div>
+            <div><dt data-text="rowOverDays">Hari Melebihi Ambang 183 Hari</dt><dd id="rowOverDaysVal">—</dd></div>
+            <div><dt data-text="rowPtkp">PTKP (UU HPP)</dt><dd id="rowPtkpVal">—</dd></div>
+            <div><dt data-text="rowPkp">PKP (Dibulatkan ke Bawah Rp 1.000)</dt><dd id="rowPkpVal">—</dd></div>
+            <div><dt data-text="rowPph21">Estimasi PPh 21 Progresif (SPDN)</dt><dd id="rowPph21Val">—</dd></div>
+            <div><dt data-text="rowPph26">Estimasi PPh 26 Flat 20% (SPLN)</dt><dd id="rowPph26Val">—</dd></div>
+            <div><dt data-text="rowTaxDiff">Selisih (PPh 26 − PPh 21)</dt><dd id="rowTaxDiffVal">—</dd></div>
+          </dl>
+        </div>
+
+        <p id="toastStatus" class="toast-status" role="status" aria-live="polite"></p>
+        <div id="manualCopyBox" class="manual-copy-box" hidden>
+          <div class="section-head">
+            <label for="manualCopyArea" data-text="manualCopyLabel">Clipboard diblokir — pilih dan salin teks di bawah:</label>
+            <button id="closeManualCopyBtn" type="button" class="btn-sm" data-text="close">Tutup</button>
+          </div>
+          <textarea id="manualCopyArea" readonly rows="4"></textarea>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel sources-panel" aria-labelledby="sourcesHeading">
+      <h2 id="sourcesHeading" data-text="sourcesHeading">Dasar Hukum &amp; Batasan Cakupan (2021–2026)</h2>
+      <p class="caveat" data-text="caveatText"></p>
+      <ul class="source-list">
+        <li><a href="https://www.pajak.go.id/id/subjek-pajak" target="_blank" rel="noopener noreferrer">Direktorat Jenderal Pajak (DJP) — Subjek Pajak Dalam Negeri (SPDN) &amp; Luar Negeri (SPLN), Aturan 183 Hari UU PPh Pasal 2</a></li>
+        <li><a href="https://peraturan.bpk.go.id/Details/163376/pmk-no-18pmk032021" target="_blank" rel="noopener noreferrer">Kementerian Keuangan / JDIH BPK — PMK No. 18/PMK.03/2021 (Persyaratan WNI Berada di Luar Indonesia &gt; 183 Hari Menjadi SPLN)</a></li>
+      </ul>
     </section>
   </main>
 
-  <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
-      <button id="close" aria-label="Close">×</button>
-    </form>
-
-    <button id="share" type="button" data-text="share">Share</button>
-
-    <section class="help-section">
-      <h3 data-text="regionHeading">Applicable Region &amp; 2025–2026 Constants</h3>
-      <p data-text="regionNotice"></p>
-    </section>
-
+  <dialog id="aboutDialog" aria-labelledby="aboutTitle">
+    <div class="dialog-head">
+      <h2 id="aboutTitle" data-text="about">Tentang</h2>
+      <button id="closeAboutBtn" type="button" class="btn-sm" data-text="close">Tutup</button>
+    </div>
+    <p data-text="aboutBody"></p>
+    <p class="meta-line">Rule Set: <code>id-pph-183-pmk18-2026</code> · <span id="activeVersion">v003</span> · <a href="./LICENSE" dir="ltr">MIT License</a> · <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">webApps</a></p>
     <!-- web:install -->
-    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
-    <p data-text="browserUpdates"></p>
-    <span id="updateStatus" role="status"></span>
-    <a id="offline" href="./offline.html" download="id-kitas-183.html">
-      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
-    </a>
-    <p data-text="downloadHelp"></p>
-    <details id="versions">
-      <summary data-text="pastTitle">Version history</summary>
-      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
-      <p data-text="pastHint"></p>
-      <p id="versionNotice" role="status" hidden></p>
-      <ul id="pastVersions"></ul>
-      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
-    </details>
-    <h3>iPhone / iPad</h3>
-    <p data-text="installApple"></p>
-    <h3>Android</h3>
-    <p data-text="installAndroid"></p>
+    <div class="update-row">
+      <span data-text="browserUpdates">Pembaruan otomatis saat online</span>
+      <button id="update" type="button" class="btn-sm" hidden data-text="checkUpdate">Periksa pembaruan</button>
+      <span id="updateStatus" role="status" aria-live="polite"></span>
+    </div>
+    <div id="versions" hidden>
+      <p id="versionNotice"></p>
+      <div id="pastVersions"></div>
+      <button id="allVersions" type="button" class="btn-sm" hidden></button>
+    </div>
     <!-- /web:install -->
-
-    <footer>
-      <p data-text="author"></p>
-      <div class="footer-links">
-        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=id-kitas-183&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
-        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
-      </div>
-    </footer>
   </dialog>
-
-  <div id="toast" popover="manual" role="status" aria-live="polite">
-    <span id="toastText"></span>
-    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
-  </div>
 </body>
 </html>

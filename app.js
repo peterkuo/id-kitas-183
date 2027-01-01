@@ -1,552 +1,495 @@
 'use strict';
 
-const el = id => document.getElementById(id);
-const storageKey = 'id-kitas-183.language';
-const stateKey = 'id-kitas-183.state.v1';
-const language = el('language');
-const dialog = document.querySelector('dialog');
-const toast = el('toast');
-const toastText = el('toastText');
-const undoBtn = el('undoBtn');
+(() => {
+  const calc = globalThis.idKitas183Calc;
+  const shell = globalThis.calcKitShell;
+  const desc = globalThis.CalculatorDescriptor;
+  if (!calc || !shell || !desc) return;
 
-let state = loadState();
-let lastUndoSnapshot = null;
-let toastTimer = 0;
+  const { STORAGE_KEYS, PRESETS } = calc;
+  const FIELD_IDS = (desc.inputs || []).map(f => f.id);
+  const DEFAULT_STATE = Object.freeze(
+    Object.fromEntries((desc.inputs || []).map(f => [f.id, String(f.default)]))
+  );
 
-function showToast(message, options = {}) {
-  if (!toast || !toastText) return;
-  const durationMs = options.durationMs ?? 1800;
-  clearTimeout(toastTimer);
-  toastText.textContent = String(message ?? '');
-  if (options.canUndo && undoBtn) {
-    undoBtn.hidden = false;
-    toast.classList.add('has-action');
-  } else if (undoBtn) {
-    undoBtn.hidden = true;
-    toast.classList.remove('has-action');
+  function createDefaultState() {
+    return { ...DEFAULT_STATE };
   }
-  if (typeof toast.showPopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    try { toast.showPopover(); } catch {}
-  }
-  toast.classList.add('show');
-  toastTimer = setTimeout(() => {
-    toast.classList.remove('show', 'has-action');
-    if (undoBtn) undoBtn.hidden = true;
-    if (typeof toast.hidePopover === 'function') {
-      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    }
-  }, durationMs);
-}
 
-function loadState() {
-  const baseToday = todayYmd();
-  try {
-    const raw = localStorage.getItem(stateKey);
-    if (!raw) return defaultState(baseToday);
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return defaultState(baseToday);
-    return normalizeState(parsed, baseToday);
-  } catch {
-    return defaultState(baseToday);
-  }
-}
-
-function saveState() {
-  try {
-    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
-  } catch {
-    // Ignore storage quota or private mode restrictions cleanly.
-  }
-}
-
-let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
-el('version').textContent = RELEASE;
-language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
-
-function currentLang() {
-  return choice || detectLanguage(navigator.languages, navigator.language);
-}
-
-function formatIdr(amount) {
-  return 'Rp ' + Math.round(amount).toLocaleString('en-US');
-}
-
-function formatCompactIdr(amount) {
-  const m = amount / 1000000;
-  return 'Rp ' + m.toFixed(1) + (currentLang() === 'id' ? ' Jt' : 'M');
-}
-
-function translate() {
-  const code = currentLang();
-  const t = messages[code];
-  document.documentElement.lang = code;
-  document.documentElement.dir = 'ltr';
-  document.title = t.appTitle;
-  el('appTitle').textContent = t.appTitle;
-  language.options[0].textContent = t.auto;
-  language.value = choice || 'auto';
-  for (const id of ['language', 'help', 'close']) {
-    const node = el(id);
-    if (node) node.setAttribute('aria-label', t[id]);
-  }
-  const moreApps = el('moreApps');
-  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
-  for (const node of document.querySelectorAll('[data-text]')) {
-    const key = node.dataset.text;
-    if (Object.hasOwn(t, key)) node.textContent = t[key];
-  }
-  const fb = el('feedback');
-  if (fb) {
-    const ver = typeof RELEASE === 'string' ? RELEASE : '';
-    const params = new URLSearchParams({ app: 'id-kitas-183', v: ver, lang: code });
-    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
-  }
-  render();
-}
-
-language.onchange = () => {
-  choice = matchLanguage(language.value);
-  try {
-    if (choice) localStorage.setItem(storageKey, choice);
-    else localStorage.removeItem(storageKey);
-  } catch {}
-  if (location.protocol !== 'file:') {
-    const url = new URL(location.href);
-    url.searchParams.delete('lang');
-    history.replaceState(null, '', url);
-  }
-  translate();
-};
-
-window.addEventListener('languagechange', () => { if (!choice) translate(); });
-el('help').onclick = () => dialog.showModal();
-
-const shareBtn = el('share');
-if (shareBtn) {
-  shareBtn.onclick = async () => {
-    const t = messages[currentLang()];
-    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
-    const title = document.title;
-    const summary = url ? `${title} — ${url}` : title;
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share(url ? { title, text: title, url } : { title, text: title });
-        return;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
+  const stateSchema = {
+    isValidV2: raw => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+      for (const k of FIELD_IDS) {
+        if (!Object.prototype.hasOwnProperty.call(raw, k)) return false;
+        if (typeof raw[k] !== 'string') return false;
       }
-    }
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      try {
-        await navigator.clipboard.writeText(summary);
-        showToast(t.shareCopied);
-        return;
-      } catch {}
-    }
-    try {
-      const area = document.createElement('textarea');
-      area.value = summary;
-      area.setAttribute('readonly', '');
-      area.style.position = 'fixed';
-      area.style.opacity = '0';
-      document.body.append(area);
-      area.select();
-      const ok = document.execCommand('copy');
-      area.remove();
-      showToast(ok ? t.shareCopied : t.shareFailed);
-    } catch {
-      showToast(t.shareFailed);
-    }
+      return calc.compute(raw).ok === true;
+    },
+    runtimeToV2: rt => Object.fromEntries(FIELD_IDS.map(k => [k, String(rt[k] ?? '')])),
+    v2ToRuntime: v2 => Object.fromEntries(FIELD_IDS.map(k => [k, String(v2[k] ?? '')]))
   };
-}
 
-function svgEl(tag, attrs = {}, text = '') {
-  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-  if (text) node.textContent = text;
-  return node;
-}
+  const storage = shell.createStorageAdapter(STORAGE_KEYS, stateSchema);
+  let currentLang = 'id';
+  let runtime = createDefaultState();
+  let drafts = {};
+  let undoSnapshot = null;
+  let undoTimer = null;
+  let lastResult = null;
 
-function renderPresenceSvg(residency) {
-  const svg = el('presenceSvg');
-  if (!svg) return;
-  const W = 640;
-  const H = 164;
-  const pad = { top: 26, right: 16, bottom: 26, left: 38 };
-  const plotW = W - pad.left - pad.right;
-  const plotH = H - pad.top - pad.bottom;
-
-  const buckets = residency.monthlyBuckets;
-  const maxBar = 31;
-  const maxCum = 240;
-
-  const nodes = [];
-
-  // Title inside SVG top-left & threshold label top-right
-  const t = messages[currentLang()];
-  nodes.push(svgEl('text', {
-    x: pad.left, y: 15, fill: '#5b665e', 'font-size': 11, 'font-weight': 600
-  }, t.chartTitle));
-  nodes.push(svgEl('text', {
-    x: W - pad.right, y: 15, 'text-anchor': 'end', fill: '#a63429', 'font-size': 10.5, 'font-weight': 600
-  }, t.chartThreshold));
-
-  // Horizontal gridlines for cumulative axis (0, 90, 183)
-  for (const val of [0, 90, 183]) {
-    const y = pad.top + (1 - val / maxCum) * plotH;
-    const isLimit = val === 183;
-    nodes.push(svgEl('line', {
-      x1: pad.left, y1: y, x2: W - pad.right, y2: y,
-      stroke: isLimit ? '#a63429' : '#e2e0d5',
-      'stroke-width': isLimit ? 1.5 : 1,
-      'stroke-dasharray': isLimit ? '5 4' : 'none'
-    }));
-    nodes.push(svgEl('text', {
-      x: pad.left - 6, y: y + 4, 'text-anchor': 'end',
-      fill: isLimit ? '#a63429' : '#5b665e', 'font-size': 10.5,
-      'font-weight': isLimit ? 700 : 400
-    }, String(val)));
+  function getDict() {
+    const m = typeof messages !== 'undefined' ? messages : {};
+    return m[currentLang] || m.id || {};
   }
 
-  const slotW = plotW / buckets.length;
-  const barW = Math.max(10, slotW * 0.56);
-  let cum = 0;
-  const polyPts = [];
-
-  for (let i = 0; i < buckets.length; i++) {
-    const b = buckets[i];
-    cum += b.days;
-    const cx = pad.left + (i + 0.5) * slotW;
-    const barH = (Math.min(maxBar, b.days) / maxBar) * (plotH * 0.45);
-    const barY = pad.top + plotH - barH;
-    nodes.push(svgEl('rect', {
-      x: cx - barW / 2, y: barY, width: barW, height: Math.max(2, barH), rx: 3,
-      fill: b.days > 0 ? '#225443' : '#e2e0d5', 'fill-opacity': b.days > 0 ? 0.25 : 0.7
-    }));
-    nodes.push(svgEl('text', {
-      x: cx, y: H - 8, 'text-anchor': 'middle', fill: '#5b665e', 'font-size': 10.5
-    }, b.label));
-
-    const py = pad.top + (1 - Math.min(maxCum, cum) / maxCum) * plotH;
-    polyPts.push(`${cx.toFixed(1)},${py.toFixed(1)}`);
+  function formatIdr(amount) {
+    const n = Number(amount);
+    if (!Number.isFinite(n)) return '—';
+    const neg = n < 0;
+    const abs = Math.round(Math.abs(n));
+    const sep = currentLang === 'id' ? '.' : ',';
+    const grouped = String(abs).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+    return (neg ? '−Rp ' : 'Rp ') + grouped;
   }
 
-  const lineColor = residency.status === 'wpdn' ? '#a63429' : residency.status === 'near' ? '#9a5b13' : '#225443';
-  nodes.push(svgEl('polyline', {
-    fill: 'none', stroke: lineColor, 'stroke-width': 2.4,
-    'stroke-linejoin': 'round', points: polyPts.join(' ')
-  }));
-
-  if (polyPts.length) {
-    const last = polyPts[polyPts.length - 1].split(',');
-    nodes.push(svgEl('circle', {
-      cx: last[0], cy: last[1], r: 4.5,
-      fill: lineColor, stroke: '#fffef9', 'stroke-width': 2
-    }));
+  function formatIdrCompact(amount) {
+    const n = Number(amount);
+    if (!Number.isFinite(n)) return '—';
+    const abs = Math.abs(n);
+    const sign = n < 0 ? '−' : '';
+    if (abs >= 1e9) {
+      const v = (abs / 1e9).toFixed(1).replace(/\.0$/, '');
+      return sign + 'Rp ' + (currentLang === 'id' ? v.replace('.', ',') + ' M' : v + 'B');
+    }
+    if (abs >= 1e6) {
+      const v = (abs / 1e6).toFixed(1).replace(/\.0$/, '');
+      return sign + 'Rp ' + (currentLang === 'id' ? v.replace('.', ',') + ' jt' : v + 'M');
+    }
+    return formatIdr(n);
   }
 
-  svg.replaceChildren(...nodes);
-}
-
-function formatTemplate(tpl, vars) {
-  let out = String(tpl || '');
-  for (const [k, v] of Object.entries(vars)) out = out.replaceAll('{' + k + '}', String(v));
-  return out;
-}
-
-function renderPermit(permit) {
-  const t = messages[currentLang()];
-  el('typeKitas').setAttribute('aria-pressed', String(permit.permitType === 'kitas'));
-  el('typeKitap').setAttribute('aria-pressed', String(permit.permitType === 'kitap'));
-
-  if (el('permitExpiry').value !== (state.permitExpiry || '')) {
-    el('permitExpiry').value = state.permitExpiry || '';
-  }
-  if (el('merpExpiry').value !== (state.merpExpiry || '')) {
-    el('merpExpiry').value = state.merpExpiry || '';
+  function formatDays(days) {
+    const n = Number(days);
+    if (!Number.isFinite(n)) return '—';
+    const r = Math.round(n);
+    if (currentLang === 'id') return r + ' hari';
+    if (currentLang === 'zh-TW') return r + ' 天';
+    return r + (r === 1 ? ' day' : ' days');
   }
 
-  const pBadge = el('permitDaysBadge');
-  const pPill = el('permitStatusPill');
-  if (permit.permitDaysLeft === null) {
-    pBadge.textContent = '—';
-    pPill.textContent = t.permitUnset;
-  } else if (permit.permitDaysLeft < 0) {
-    pBadge.textContent = formatTemplate(t.daysExpired, { n: Math.abs(permit.permitDaysLeft) });
-    pPill.textContent = formatTemplate(t.permitExpired, { fine: (permit.overstayFineIdr / 1000000).toFixed(0) + 'M' });
-  } else {
-    pBadge.textContent = formatTemplate(t.daysRemaining, { n: permit.permitDaysLeft });
-    if (permit.permitStatus === 'urgent') pPill.textContent = t.permitUrgent;
-    else if (permit.permitStatus === 'open') pPill.textContent = t.permitOpen;
-    else pPill.textContent = formatTemplate(t.permitActive, { date: permit.windowOpensOn || '' });
-  }
-  pPill.dataset.status = permit.permitStatus;
-
-  const mBadge = el('merpDaysBadge');
-  const mPill = el('merpStatusPill');
-  if (permit.merpDaysLeft === null) {
-    mBadge.textContent = '—';
-    mPill.textContent = t.permitUnset;
-  } else if (permit.merpDaysLeft < 0) {
-    mBadge.textContent = formatTemplate(t.daysExpired, { n: Math.abs(permit.merpDaysLeft) });
-    mPill.textContent = t.merpExpired;
-  } else {
-    mBadge.textContent = formatTemplate(t.daysRemaining, { n: permit.merpDaysLeft });
-    if (permit.merpStatus === 'urgent') mPill.textContent = t.merpUrgent;
-    else if (permit.merpStatus === 'open') mPill.textContent = t.merpOpen;
-    else mPill.textContent = t.merpActive;
-  }
-  mPill.dataset.status = permit.merpStatus;
-
-  const warn = el('merpWarning');
-  if (permit.merpEarlierDays > 0) {
-    warn.hidden = false;
-    warn.textContent = formatTemplate(t.merpMismatch, { n: permit.merpEarlierDays });
-  } else {
-    warn.hidden = true;
-    warn.textContent = '';
-  }
-}
-
-function renderStays(residency) {
-  const t = messages[currentLang()];
-  if (el('refDate').value !== state.refDate) el('refDate').value = state.refDate;
-
-  const list = el('stayList');
-  const empty = el('staysEmpty');
-  list.replaceChildren();
-  empty.hidden = residency.stayRows.length > 0;
-
-  for (const row of residency.stayRows) {
-    const li = document.createElement('li');
-    li.className = 'stay-item';
-
-    const dates = document.createElement('span');
-    dates.className = 'stay-dates';
-    dates.dir = 'ltr';
-    dates.textContent = `${row.entry} → ${row.exit || residency.refDate}`;
-
-    const meta = document.createElement('div');
-    meta.className = 'stay-meta';
-
-    const badge = document.createElement('span');
-    badge.className = 'stay-days';
-    badge.textContent = formatTemplate(t.stayDaysBadge, { total: row.totalDays, win: row.windowDays });
-
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'btn-remove';
-    btn.textContent = t.removeStay;
-    btn.onclick = () => removeStay(row.id);
-
-    meta.append(badge, btn);
-    li.append(dates, meta);
-    list.append(li);
-  }
-}
-
-function renderTax(tax, residency) {
-  const t = messages[currentLang()];
-  const incM = Math.round(state.annualIncomeIdr / 1000000);
-  if (document.activeElement !== el('incomeMillion')) el('incomeMillion').value = String(incM);
-  el('incomeRange').value = String(Math.min(2500, Math.max(60, incM)));
-  el('ptkpSelect').value = state.ptkpCode;
-
-  el('wplnTaxVal').textContent = formatIdr(tax.wplnTax);
-  el('wplnRateVal').textContent = tax.wplnRate.toFixed(1) + '%';
-  el('wpdnTaxVal').textContent = formatIdr(tax.wpdnTax);
-  el('wpdnRateVal').textContent = tax.wpdnRate.toFixed(1) + '%';
-
-  el('wplnBox').dataset.active = String(!residency.isWpdn);
-  el('wpdnBox').dataset.active = String(residency.isWpdn);
-
-  const diffNode = el('taxDiffNote');
-  if (tax.diffIdr >= 0) {
-    diffNode.textContent = formatTemplate(t.taxDiffLower, { amt: formatCompactIdr(tax.diffIdr) });
-  } else {
-    diffNode.textContent = formatTemplate(t.taxDiffHigher, { amt: formatCompactIdr(Math.abs(tax.diffIdr)) });
-  }
-}
-
-function render() {
-  const t = messages[currentLang()];
-  const residency = computeResidency(state.stays, state.refDate);
-  const permit = computePermitStatus(state);
-  const tax = computeTaxComparison(state);
-
-  el('daysCountValue').textContent = `${residency.daysInWindow} ${t.daysUnit}`;
-  el('daysSubMetric').textContent = residency.isWpdn
-    ? `${formatTemplate(t.ofLimit, { limit: residency.limit })} · ${formatTemplate(t.wpdnOver, { n: residency.overDays })}`
-    : `${formatTemplate(t.ofLimit, { limit: residency.limit })} · ${formatTemplate(t.safeLeft, { n: residency.safeDaysRemaining })}`;
-
-  const pill = el('taxStatusPill');
-  pill.dataset.status = residency.status;
-  pill.textContent = residency.status === 'wpdn' ? t.statusWpdn : residency.status === 'near' ? t.statusNear : t.statusWpln;
-
-  // Map 0..244 days onto 0..100% bar so 183 sits at 75% mark
-  const pct = Math.min(100, Math.max(0, (residency.daysInWindow / 244) * 100));
-  const bar = el('presenceBar');
-  bar.style.width = pct.toFixed(1) + '%';
-  bar.dataset.status = residency.status;
-
-  el('windowRange').textContent = `${residency.windowStart} → ${residency.windowEnd}`;
-
-  renderPresenceSvg(residency);
-  renderPermit(permit);
-  renderStays(residency);
-  renderTax(tax, residency);
-  saveState();
-}
-
-function removeStay(id) {
-  const t = messages[currentLang()];
-  lastUndoSnapshot = JSON.parse(JSON.stringify(state));
-  state = { ...state, stays: state.stays.filter(s => s.id !== id) };
-  render();
-  showToast(t.stayRemoved, { canUndo: true, durationMs: 4200 });
-}
-
-el('typeKitas').onclick = () => { state.permitType = 'kitas'; render(); };
-el('typeKitap').onclick = () => { state.permitType = 'kitap'; render(); };
-
-el('permitExpiry').onchange = () => {
-  const val = el('permitExpiry').value;
-  if (parseYmd(val) !== null) {
-    state.permitExpiry = val;
+  function setLang(lang, persist = true) {
+    currentLang = (lang === 'en' || lang === 'zh-TW') ? lang : 'id';
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = 'ltr';
+    const sel = document.getElementById('langSelect');
+    if (sel) sel.value = currentLang;
+    if (persist) storage.safeSet(STORAGE_KEYS.lang, currentLang);
+    const d = getDict();
+    if (d.title) document.title = d.title;
+    document.querySelectorAll('[data-text]').forEach(el => {
+      const k = el.dataset.text;
+      if (k && d[k]) el.textContent = d[k];
+    });
+    document.querySelectorAll('[data-title]').forEach(el => {
+      const k = el.dataset.title;
+      if (k && d[k]) el.title = d[k];
+    });
     render();
   }
-};
 
-el('merpExpiry').onchange = () => {
-  const val = el('merpExpiry').value;
-  if (parseYmd(val) !== null) {
-    state.merpExpiry = val;
-    render();
+  function armUndo(prevRuntime, prevDrafts) {
+    undoSnapshot = { runtime: { ...prevRuntime }, drafts: { ...prevDrafts } };
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => { undoSnapshot = null; renderAlerts(); }, 8000);
   }
-};
 
-el('refDate').onchange = () => {
-  const val = el('refDate').value;
-  if (parseYmd(val) !== null) {
-    state.refDate = val;
-    render();
+  function syncInputsToDom() {
+    const st = storage.getState();
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const val = Object.prototype.hasOwnProperty.call(drafts, id) ? drafts[id] : runtime[id];
+      if (el.value !== String(val)) el.value = String(val);
+      el.setAttribute('aria-invalid', Object.prototype.hasOwnProperty.call(drafts, id) ? 'true' : 'false');
+    });
+
+    const toggle = document.getElementById('saveToggle');
+    if (toggle) toggle.checked = st.storageOptIn;
+    const hasSavedControls = st.storageOptIn || st.storageCorruptError || st.conflictPending || st.clearFailedError;
+    const clearBtn = document.getElementById('clearSavedBtn');
+    const confirmBtn = document.getElementById('confirmClearBtn');
+    const cancelBtn = document.getElementById('cancelClearBtn');
+    if (clearBtn) clearBtn.hidden = !hasSavedControls || st.pendingClearConfirm;
+    if (confirmBtn) confirmBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+    if (cancelBtn) cancelBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
   }
-};
 
-el('todayBtn').onclick = () => {
-  state.refDate = todayYmd();
-  render();
-};
+  function renderAlerts() {
+    const host = document.getElementById('alertHost');
+    if (!host) return;
+    host.textContent = '';
+    const d = getDict();
+    const st = storage.getState();
 
-el('addStayBtn').onclick = () => {
-  const t = messages[currentLang()];
-  const entry = el('newEntry').value;
-  const exit = el('newExit').value || state.refDate;
-  const eIdx = parseYmd(entry);
-  const xIdx = parseYmd(exit);
-  if (eIdx === null || xIdx === null || xIdx < eIdx) {
-    showToast(t.stayInvalid, { durationMs: 2200 });
-    return;
+    if (undoSnapshot) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.undoNotice;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-sm';
+      btn.textContent = d.undoBtn;
+      btn.onclick = () => {
+        if (!undoSnapshot) return;
+        runtime = { ...undoSnapshot.runtime };
+        drafts = { ...undoSnapshot.drafts };
+        undoSnapshot = null;
+        clearTimeout(undoTimer);
+        if (storage.getState().storageOptIn && Object.keys(drafts).length === 0) {
+          storage.writeStateV2(runtime, false);
+        }
+        render();
+      };
+      box.append(p, btn);
+      host.appendChild(box);
+    }
+
+    if (st.clearFailedError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.clearFailedNotice;
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'btn-sm btn-danger';
+      retryBtn.textContent = d.retryClear;
+      retryBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+      box.append(p, retryBtn);
+      host.appendChild(box);
+    }
+
+    if (st.storageCorruptError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.corruptNotice;
+      if (!st.pendingRecoverConfirm) {
+        const startBtn = document.createElement('button');
+        startBtn.type = 'button';
+        startBtn.className = 'btn-sm';
+        startBtn.textContent = d.recoverDefaults;
+        startBtn.onclick = () => { storage.setPendingRecoverConfirm(true); renderAlerts(); };
+        box.append(p, startBtn);
+      } else {
+        const clearOnlyBtn = document.createElement('button');
+        clearOnlyBtn.type = 'button';
+        clearOnlyBtn.className = 'btn-sm btn-danger';
+        clearOnlyBtn.textContent = d.clearCorruptOnly;
+        clearOnlyBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+        const clearResetBtn = document.createElement('button');
+        clearResetBtn.type = 'button';
+        clearResetBtn.className = 'btn-sm btn-danger';
+        clearResetBtn.textContent = d.resetInputsToo;
+        clearResetBtn.onclick = () => {
+          armUndo(runtime, drafts);
+          if (storage.clearAllAppStorage()) {
+            runtime = createDefaultState();
+            drafts = {};
+          }
+          render();
+        };
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'btn-sm';
+        cancelBtn.textContent = d.cancelBtn;
+        cancelBtn.onclick = () => { storage.setPendingRecoverConfirm(false); renderAlerts(); };
+        box.append(p, clearOnlyBtn, clearResetBtn, cancelBtn);
+      }
+      host.appendChild(box);
+    }
+
+    if (st.conflictPending) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.conflictNotice;
+      const reloadBtn = document.createElement('button');
+      reloadBtn.type = 'button';
+      reloadBtn.className = 'btn-sm';
+      reloadBtn.textContent = d.reloadLatest;
+      reloadBtn.onclick = () => {
+        const loaded = storage.reloadLatestFromStorage();
+        if (loaded.ok) { runtime = loaded.runtime; drafts = {}; }
+        render();
+      };
+      const overwriteBtn = document.createElement('button');
+      overwriteBtn.type = 'button';
+      overwriteBtn.className = 'btn-sm';
+      overwriteBtn.textContent = d.overwriteSaved;
+      overwriteBtn.onclick = () => {
+        storage.clearConflict();
+        storage.writeStateV2(runtime, true, true);
+        render();
+      };
+      box.append(p, reloadBtn, overwriteBtn);
+      host.appendChild(box);
+    }
   }
-  const id = 'stay-' + Date.now().toString(36);
-  state.stays = [...state.stays, { id, entry, exit }];
-  render();
-};
 
-function updateIncomeMillion(m) {
-  const clamped = Math.max(0, Math.min(20000, Math.round(Number(m) || 0)));
-  state.annualIncomeIdr = clamped * 1000000;
-  render();
-}
+  function render() {
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    if (mBox) mBox.hidden = true;
+    if (mArea) mArea.value = '';
 
-el('incomeDown').onclick = () => updateIncomeMillion(Math.round(state.annualIncomeIdr / 1000000) - 30);
-el('incomeUp').onclick = () => updateIncomeMillion(Math.round(state.annualIncomeIdr / 1000000) + 30);
-el('incomeMillion').oninput = () => updateIncomeMillion(el('incomeMillion').value);
-el('incomeRange').oninput = () => updateIncomeMillion(el('incomeRange').value);
-el('ptkpSelect').onchange = () => {
-  state.ptkpCode = el('ptkpSelect').value;
-  render();
-};
+    syncInputsToDom();
+    renderAlerts();
 
-el('copySummary').onclick = async () => {
-  const t = messages[currentLang()];
-  const residency = computeResidency(state.stays, state.refDate);
-  const permit = computePermitStatus(state);
-  const tax = computeTaxComparison(state);
-  const statusLabel = residency.status === 'wpdn' ? t.statusWpdn : residency.status === 'near' ? t.statusNear : t.statusWpln;
-  const permitNote = permit.permitDaysLeft === null ? '—' : permit.permitDaysLeft < 0
-    ? formatTemplate(t.daysExpired, { n: Math.abs(permit.permitDaysLeft) })
-    : formatTemplate(t.daysRemaining, { n: permit.permitDaysLeft });
-  const merpNote = permit.merpDaysLeft === null ? '—' : permit.merpDaysLeft < 0
-    ? formatTemplate(t.daysExpired, { n: Math.abs(permit.merpDaysLeft) })
-    : formatTemplate(t.daysRemaining, { n: permit.merpDaysLeft });
-  const text = formatTemplate(t.summaryTemplate, {
-    date: residency.refDate,
-    days: residency.daysInWindow,
-    status: statusLabel,
-    permitType: state.permitType.toUpperCase(),
-    permitExpiry: state.permitExpiry || '—',
-    permitNote,
-    merpExpiry: state.merpExpiry || '—',
-    merpNote,
-    income: Math.round(tax.gross / 1000000),
-    wpln: formatIdr(tax.wplnTax),
-    wpdn: formatIdr(tax.wpdnTax)
-  });
+    const d = getDict();
+    const res = calc.evaluateRuntimeWithDrafts(runtime, drafts);
+    lastResult = res;
 
-  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-    try {
-      await navigator.clipboard.writeText(text);
-      showToast(t.copied);
+    const statusEl = document.getElementById('statusBanner');
+    const actionBtns = ['copyBtn', 'csvBtn', 'printBtn'].map(id => document.getElementById(id));
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    const OUTPUT_IDS = [
+      'msStatusVal', 'msTaxVal', 'msSafeVal',
+      'kpiStatusVal', 'kpiScopeVal', 'kpiApplicableTaxVal', 'kpiSafeDaysVal',
+      'rowResidencyVal', 'rowTaxScopeVal', 'rowDaysInIdVal', 'rowOverDaysVal',
+      'rowPtkpVal', 'rowPkpVal', 'rowPph21Val', 'rowPph26Val', 'rowTaxDiffVal'
+    ];
+
+    if (!res.ok) {
+      if (res.errorField) {
+        const badEl = document.getElementById(res.errorField);
+        if (badEl) badEl.setAttribute('aria-invalid', 'true');
+      }
+      if (statusEl) {
+        statusEl.className = 'status-banner status-danger';
+        statusEl.textContent = d.errInvalidInput + (res.errorField ? ' (' + res.errorField + ')' : '');
+      }
+      OUTPUT_IDS.forEach(id => setText(id, '—'));
+      actionBtns.forEach(b => { if (b) b.disabled = true; });
       return;
-    } catch {}
-  }
-  try {
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.setAttribute('readonly', '');
-    area.style.position = 'fixed';
-    area.style.opacity = '0';
-    document.body.append(area);
-    area.select();
-    const ok = document.execCommand('copy');
-    area.remove();
-    showToast(ok ? t.copied : t.copyFallback);
-  } catch {
-    showToast(t.copyFallback);
-  }
-};
+    }
+    actionBtns.forEach(b => { if (b) b.disabled = false; });
 
-el('resetBtn').onclick = () => {
-  const t = messages[currentLang()];
-  lastUndoSnapshot = JSON.parse(JSON.stringify(state));
-  state = defaultState(todayYmd());
-  el('newEntry').value = addDays(state.refDate, -14);
-  el('newExit').value = state.refDate;
-  render();
-  showToast(t.resetDone, { canUndo: true, durationMs: 4200 });
-};
+    const shortStatus = res.isSpdn ? 'SPDN' : 'SPLN';
+    const fullStatus = res.isSpdn ? d.valSpdn : d.valSpln;
+    const scopeText = res.isWorldwideTaxable ? d.valWorldwide : d.valIdOnly;
 
-if (undoBtn) {
-  undoBtn.onclick = () => {
-    if (!lastUndoSnapshot) return;
-    state = normalizeState(lastUndoSnapshot, todayYmd());
-    lastUndoSnapshot = null;
-    clearTimeout(toastTimer);
-    toast.classList.remove('show', 'has-action');
-    undoBtn.hidden = true;
-    if (typeof toast.hidePopover === 'function') {
-      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    setText('msStatusVal', shortStatus);
+    setText('msTaxVal', formatIdrCompact(res.applicableTaxIdr));
+    setText('msSafeVal', formatDays(res.safeDaysRemaining));
+
+    setText('kpiStatusVal', shortStatus);
+    setText('kpiScopeVal', scopeText);
+    setText('kpiApplicableTaxVal', formatIdr(res.applicableTaxIdr));
+    setText('kpiSafeDaysVal', formatDays(res.safeDaysRemaining));
+
+    setText('rowResidencyVal', fullStatus);
+    setText('rowTaxScopeVal', scopeText);
+    setText('rowDaysInIdVal', formatDays(Number(runtime.daysInIndonesia12m)));
+    setText('rowOverDaysVal', formatDays(res.overThresholdDays));
+    setText('rowPtkpVal', formatIdr(res.ptkpIdr));
+    setText('rowPkpVal', formatIdr(res.pkpIdr));
+    setText('rowPph21Val', formatIdr(res.pph21TaxIdr));
+    setText('rowPph26Val', formatIdr(res.pph26TaxIdr));
+    setText('rowTaxDiffVal', formatIdr(res.taxDiffIdr));
+
+    const isWni = runtime.isWni === 'true';
+    const hasKitas = runtime.hasKitasOrIntent === 'true';
+    const days = Number(runtime.daysInIndonesia12m);
+    let bannerCls = res.isSpdn ? 'status-warn' : 'status-ok';
+    let bannerMsg = '';
+    if (isWni) {
+      bannerMsg = res.isSpdn ? d.stSpdnWni : d.stSplnWni;
+    } else if (res.isSpdn) {
+      bannerMsg = days > 183 ? d.stSpdnWnaDays : (hasKitas ? d.stSpdnWnaKitas : d.stSpdnWnaDays);
+    } else {
+      bannerMsg = d.stSplnWna;
+    }
+    if (statusEl) {
+      statusEl.className = 'status-banner ' + bannerCls;
+      statusEl.textContent = bannerMsg;
+    }
+  }
+
+  function showToast(text) {
+    const el = document.getElementById('toastStatus');
+    if (!el) return;
+    el.textContent = text;
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => { el.textContent = ''; }, 3000);
+  }
+
+  function onFieldInput(id, raw) {
+    const trimmed = String(raw).trim();
+    const candidate = { ...runtime, ...drafts, [id]: trimmed };
+    const check = calc.compute(candidate);
+    if (check.ok) {
+      drafts = {};
+      runtime = candidate;
+      storage.setDirty(true);
+      if (storage.getState().storageOptIn) {
+        storage.writeStateV2(runtime, false);
+      }
+    } else {
+      drafts = { ...drafts, [id]: raw };
     }
     render();
-  };
-}
+  }
 
-// Seed default entry/exit helper dates for 1-click adding
-el('newEntry').value = addDays(state.refDate, -14);
-el('newExit').value = state.refDate;
+  function buildSummaryText() {
+    if (!lastResult || !lastResult.ok) return '';
+    const r = lastResult;
+    const d = getDict();
+    const st = r.isSpdn ? d.valSpdn : d.valSpln;
+    const scope = r.isWorldwideTaxable ? d.valWorldwide : d.valIdOnly;
+    return [
+      d.title,
+      `${d.rowResidency}: ${st} | ${d.rowTaxScope}: ${scope}`,
+      `${d.rowDaysInId}: ${runtime.daysInIndonesia12m} | ${d.rowPph21}: ${formatIdr(r.pph21TaxIdr)} | ${d.rowPph26}: ${formatIdr(r.pph26TaxIdr)} | ${d.kpiApplicableTax}: ${formatIdr(r.applicableTaxIdr)}`
+    ].join('\n');
+  }
 
-translate();
+  function exportCsv() {
+    if (!lastResult || !lastResult.ok) return;
+    const r = lastResult;
+    const d = getDict();
+    const colItem = currentLang === 'zh-TW' ? '項目' : (currentLang === 'id' ? 'Komponen' : 'Metric');
+    const colVal = currentLang === 'zh-TW' ? '數值' : (currentLang === 'id' ? 'Nilai' : 'Value');
+    const rows = [
+      [colItem, colVal],
+      ['Rule Set', calc.LAW_META.ruleSetId],
+      [d.lblIsWni, runtime.isWni === 'true' ? 'WNI' : 'WNA'],
+      [d.lblDays, runtime.daysInIndonesia12m],
+      [d.lblKitas, runtime.hasKitasOrIntent],
+      [d.lblPmk18, runtime.meetsPmk18AbroadCriteria],
+      [d.lblIncome, runtime.annualIncomeIdr],
+      [d.lblPtkp, runtime.ptkpCode],
+      [d.rowResidency, r.isSpdn ? 'SPDN' : 'SPLN'],
+      [d.rowTaxScope, r.isWorldwideTaxable ? 'worldwide' : 'indonesia_source_only'],
+      [d.kpiSafeDays, String(r.safeDaysRemaining)],
+      [d.rowOverDays, String(r.overThresholdDays)],
+      [d.rowPtkp, formatIdr(r.ptkpIdr)],
+      [d.rowPkp, formatIdr(r.pkpIdr)],
+      [d.rowPph21, formatIdr(r.pph21TaxIdr)],
+      [d.rowPph26, formatIdr(r.pph26TaxIdr)],
+      [d.kpiApplicableTax, formatIdr(r.applicableTaxIdr)],
+      [d.rowTaxDiff, formatIdr(r.taxDiffIdr)]
+    ];
+    shell.exportCsvFile('id-kitas-183-2026.csv', rows);
+    showToast(d.csvDone);
+  }
+
+  function boot() {
+    const relEl = document.getElementById('activeVersion');
+    if (relEl && typeof RELEASE === 'string') relEl.textContent = RELEASE;
+
+    const savedLang = storage.safeGet(STORAGE_KEYS.lang);
+    const initialLang = (savedLang.ok && (savedLang.value === 'id' || savedLang.value === 'en' || savedLang.value === 'zh-TW'))
+      ? savedLang.value
+      : 'id';
+
+    const booted = storage.bootFromStorage();
+    if (booted.restored && booted.runtime) runtime = booted.runtime;
+
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', e => onFieldInput(id, e.target.value));
+        el.addEventListener('change', e => onFieldInput(id, e.target.value));
+      }
+    });
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset;
+        if (!PRESETS[key]) return;
+        armUndo(runtime, drafts);
+        runtime = { ...createDefaultState(), ...PRESETS[key] };
+        drafts = {};
+        if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+        render();
+      });
+    });
+
+    document.getElementById('resetBtn')?.addEventListener('click', () => {
+      armUndo(runtime, drafts);
+      runtime = createDefaultState();
+      drafts = {};
+      if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+      render();
+    });
+
+    document.getElementById('langSelect')?.addEventListener('change', e => setLang(e.target.value, true));
+
+    document.getElementById('saveToggle')?.addEventListener('change', e => {
+      if (e.target.checked) {
+        if (storage.getState().storageCorruptError) { e.target.checked = false; render(); return; }
+        storage.setPendingClearConfirm(false);
+        storage.writeStateV2(runtime, true);
+      } else {
+        e.target.checked = true;
+        storage.setPendingClearConfirm(true);
+      }
+      render();
+    });
+
+    document.getElementById('clearSavedBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(true);
+      render();
+    });
+    document.getElementById('confirmClearBtn')?.addEventListener('click', () => {
+      storage.clearAllAppStorage();
+      render();
+    });
+    document.getElementById('cancelClearBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(false);
+      render();
+    });
+
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    document.getElementById('closeManualCopyBtn')?.addEventListener('click', () => {
+      if (mBox) mBox.hidden = true;
+      if (mArea) mArea.value = '';
+    });
+
+    document.getElementById('copyBtn')?.addEventListener('click', async () => {
+      const text = buildSummaryText();
+      if (!text) return;
+      const ok = await shell.copyTextWithFallback(text, mBox, mArea);
+      showToast(ok ? getDict().copied : getDict().copyFailed);
+    });
+
+    document.getElementById('csvBtn')?.addEventListener('click', exportCsv);
+
+    document.getElementById('shareBtn')?.addEventListener('click', async () => {
+      const url = shell.getCleanShareUrl('id-kitas-183', location);
+      const ok = await shell.copyTextWithFallback(url, mBox, mArea);
+      showToast(ok ? getDict().shared : getDict().copyFailed);
+    });
+
+    document.getElementById('printBtn')?.addEventListener('click', () => window.print());
+
+    const dialog = document.getElementById('aboutDialog');
+    document.getElementById('aboutBtn')?.addEventListener('click', () => dialog?.showModal?.());
+    document.getElementById('closeAboutBtn')?.addEventListener('click', () => dialog?.close?.());
+
+    window.addEventListener('storage', e => {
+      if (storage.handleCrossTabStorageEvent(e)) render();
+    });
+
+    globalThis.webAppCanReload = () => {
+      const st = storage.getState();
+      return !st.dirtyUnsaved && !st.conflictPending && Object.keys(drafts).length === 0;
+    };
+    setLang(initialLang, false);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

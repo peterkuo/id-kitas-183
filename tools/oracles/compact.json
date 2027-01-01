@@ -1,0 +1,145 @@
+{
+  "appId": "id-kitas-183",
+  "defaultEvaluationDate": "2026-06-01",
+  "defaults": {
+    "isWni": "false",
+    "daysInIndonesia12m": "184",
+    "hasKitasOrIntent": "false",
+    "meetsPmk18AbroadCriteria": "false",
+    "annualIncomeIdr": "360000000",
+    "ptkpCode": "TK/0"
+  },
+  "r230Probes": {
+    "amount": {
+      "digits": 0,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": false,
+      "allowSpaceGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "grouped": [
+        "360,000,000",
+        null
+      ],
+      "min": "0",
+      "max": "50000000000",
+      "extra": [
+        ["0", 0],
+        ["54000000", 54000000],
+        ["360000000", 360000000],
+        ["50000000000", 50000000000],
+        ["-1", null],
+        ["100.5", null]
+      ],
+      "basis": "ID-PPH-IDR: Strict non-negative integer IDR parser (0..50,000,000,000, ungrouped, unsigned, 0 decimals)"
+    },
+    "fields": {
+      "isWniField": {
+        "field": "isWni",
+        "outputId": "isSpdn",
+        "evaluationDate": "2026-06-01",
+        "valid": ["true", true],
+        "cases": [["", null], ["yes", null], ["wni", null]],
+        "basis": "Citizenship flag (false = WNA foreign national, true = WNI Indonesian citizen)"
+      },
+      "daysField": {
+        "field": "daysInIndonesia12m",
+        "outputId": "safeDaysRemaining",
+        "evaluationDate": "2026-06-01",
+        "valid": ["100", 83],
+        "cases": [["", null], ["-1", null], ["367", null], ["183.5", null]],
+        "basis": "Physical presence days in Indonesia in any 12-month period (0..366 integer)"
+      },
+      "kitasField": {
+        "field": "hasKitasOrIntent",
+        "outputId": "isSpdn",
+        "evaluationDate": "2026-06-01",
+        "valid": ["true", true],
+        "cases": [["", null], ["kitas", null], ["1", null]],
+        "basis": "WNA holds KITAS/KITAP or intent to reside in Indonesia (true / false)"
+      },
+      "pmk18Field": {
+        "field": "meetsPmk18AbroadCriteria",
+        "outputId": "isSpdn",
+        "evaluationDate": "2026-06-01",
+        "valid": ["true", true],
+        "cases": [["", null], ["yes", null], ["0", null]],
+        "basis": "WNI abroad >183d fulfills PMK 18/2021 criteria + DJP Surat Keterangan SPLN (true / false)"
+      },
+      "incomeField": {
+        "field": "annualIncomeIdr",
+        "outputId": "pph26TaxIdr",
+        "evaluationDate": "2026-06-01",
+        "valid": ["100000000", 20000000],
+        "cases": [["", null], ["-1", null], ["50000000001", null], ["1000.5", null]],
+        "basis": "Annual gross IDR income for PPh 21 vs PPh 26 comparison (0..50,000,000,000)"
+      },
+      "ptkpField": {
+        "field": "ptkpCode",
+        "outputId": "ptkpIdr",
+        "evaluationDate": "2026-06-01",
+        "valid": ["K/3", 72000000],
+        "cases": [["", null], ["TK/1", null], ["K/4", null]],
+        "basis": "PTKP status code enum (TK/0, K/0, K/1, K/2, K/3)"
+      }
+    },
+    "boundaries": {
+      "wna183DayResidencyCliff": {
+        "field": "daysInIndonesia12m",
+        "outputId": "applicableTaxIdr",
+        "evaluationDate": "2026-06-01",
+        "before": ["182", 72000000],
+        "at": ["183", 72000000],
+        "after": ["184", 45500000],
+        "basis": "UU PPh Art. 2 183-day cliff for WNA without KITAS: <=183d is SPLN (PPh 26 20% = Rp 72,000,000); 184d is SPDN (PPh 21 = Rp 45,500,000)"
+      },
+      "wnaSafeDaysCliff": {
+        "field": "daysInIndonesia12m",
+        "outputId": "safeDaysRemaining",
+        "evaluationDate": "2026-06-01",
+        "before": ["182", 1],
+        "at": ["183", 0],
+        "after": ["184", 0],
+        "basis": "Safe days remaining before crossing 183-day threshold drops to 0 at 183 and floors at 0 thereafter"
+      }
+    }
+  },
+  "cases": [
+    ["O01", "LAW-SPEC Case 1: WNA 183 days exact, no KITAS -> SPLN", {"daysInIndonesia12m": "183"}, {"isSpdn": false, "isWorldwideTaxable": false, "safeDaysRemaining": 0, "overThresholdDays": 0, "pph21TaxIdr": 45500000, "pph26TaxIdr": 72000000, "applicableTaxIdr": 72000000}, "WNA <= 183d without KITAS/intent => SPLN (Indonesia-source only, PPh 26 20%)"],
+    ["O02", "LAW-SPEC Case 2 (Default): WNA 184 days, no KITAS -> SPDN", {}, {"isSpdn": true, "isWorldwideTaxable": true, "safeDaysRemaining": 0, "overThresholdDays": 1, "pph21TaxIdr": 45500000, "pph26TaxIdr": 72000000, "applicableTaxIdr": 45500000}, "WNA > 183d => SPDN (worldwide income, progressive PPh 21)"],
+    ["O03", "LAW-SPEC Case 3 (Counterexample): WNA 90 days WITH KITAS -> SPDN", {"daysInIndonesia12m": "90", "hasKitasOrIntent": "true"}, {"isSpdn": true, "isWorldwideTaxable": true, "safeDaysRemaining": 93, "overThresholdDays": 0, "applicableTaxIdr": 45500000}, "WNA holding KITAS/KITAP or intent to reside is SPDN regardless of <= 183 days"],
+    ["O04", "LAW-SPEC Case 4 (Counterexample): WNI 100 days in ID without PMK 18/2021 cert -> SPDN", {"isWni": "true", "daysInIndonesia12m": "100", "meetsPmk18AbroadCriteria": "false"}, {"isSpdn": true, "isWorldwideTaxable": true, "safeDaysRemaining": 83, "overThresholdDays": 0, "applicableTaxIdr": 45500000}, "WNI abroad >183d remains SPDN unless PMK 18/2021 criteria & DJP SKT SPLN are met"],
+    ["O05", "LAW-SPEC Case 5: WNI 100 days in ID WITH PMK 18/2021 cert -> SPLN", {"isWni": "true", "daysInIndonesia12m": "100", "meetsPmk18AbroadCriteria": "true"}, {"isSpdn": false, "isWorldwideTaxable": false, "safeDaysRemaining": 83, "overThresholdDays": 0, "applicableTaxIdr": 72000000}, "WNI <= 183d in ID meeting PMK 18/2021 criteria + SKT => SPLN"],
+    ["O06", "WNA 0 days, no KITAS -> SPLN", {"daysInIndonesia12m": "0"}, {"isSpdn": false, "isWorldwideTaxable": false, "safeDaysRemaining": 183, "overThresholdDays": 0, "applicableTaxIdr": 72000000}, "0 days in ID, no KITAS => SPLN, 183 safe days remaining"],
+    ["O07", "WNA 0 days WITH KITAS/intent -> SPDN", {"daysInIndonesia12m": "0", "hasKitasOrIntent": "true"}, {"isSpdn": true, "isWorldwideTaxable": true, "safeDaysRemaining": 183, "overThresholdDays": 0, "applicableTaxIdr": 45500000}, "KITAS/intent alone triggers SPDN even at 0 days"],
+    ["O08", "WNA 182 days, no KITAS -> SPLN (1 safe day left)", {"daysInIndonesia12m": "182"}, {"isSpdn": false, "isWorldwideTaxable": false, "safeDaysRemaining": 1, "overThresholdDays": 0, "applicableTaxIdr": 72000000}, "182 <= 183 => SPLN, 1 safe day remaining"],
+    ["O09", "WNA 183 days WITH KITAS -> SPDN", {"daysInIndonesia12m": "183", "hasKitasOrIntent": "true"}, {"isSpdn": true, "isWorldwideTaxable": true, "safeDaysRemaining": 0, "overThresholdDays": 0, "applicableTaxIdr": 45500000}, "KITAS triggers SPDN at 183 days"],
+    ["O10", "WNA 366 days (leap year max), no KITAS -> SPDN", {"daysInIndonesia12m": "366"}, {"isSpdn": true, "isWorldwideTaxable": true, "safeDaysRemaining": 0, "overThresholdDays": 183, "applicableTaxIdr": 45500000}, "366 - 183 = 183 days over threshold => SPDN"],
+    ["O11", "WNA 100 days, no KITAS, PMK18 flag ignored for WNA -> SPLN", {"daysInIndonesia12m": "100", "meetsPmk18AbroadCriteria": "true"}, {"isSpdn": false, "isWorldwideTaxable": false, "safeDaysRemaining": 83, "overThresholdDays": 0, "applicableTaxIdr": 72000000}, "PMK 18 WNI criteria does not alter WNA rule"],
+    ["O12", "WNA 200 days, no KITAS, PMK18 flag ignored for WNA -> SPDN", {"daysInIndonesia12m": "200", "meetsPmk18AbroadCriteria": "true"}, {"isSpdn": true, "isWorldwideTaxable": true, "safeDaysRemaining": 0, "overThresholdDays": 17, "applicableTaxIdr": 45500000}, "WNA > 183d is always SPDN even if PMK 18 flag is true"],
+    ["O13", "WNI 0 days in ID WITH PMK 18/2021 cert -> SPLN", {"isWni": "true", "daysInIndonesia12m": "0", "meetsPmk18AbroadCriteria": "true"}, {"isSpdn": false, "isWorldwideTaxable": false, "safeDaysRemaining": 183, "overThresholdDays": 0, "applicableTaxIdr": 72000000}, "WNI living full year abroad with PMK 18 cert => SPLN"],
+    ["O14", "WNI 0 days in ID WITHOUT PMK 18/2021 cert -> SPDN", {"isWni": "true", "daysInIndonesia12m": "0", "meetsPmk18AbroadCriteria": "false"}, {"isSpdn": true, "isWorldwideTaxable": true, "safeDaysRemaining": 183, "overThresholdDays": 0, "applicableTaxIdr": 45500000}, "WNI abroad full year without PMK 18 cert remains SPDN"],
+    ["O15", "CLIFF: WNI exact 183 days in ID WITH PMK 18/2021 cert -> SPLN", {"isWni": "true", "daysInIndonesia12m": "183", "meetsPmk18AbroadCriteria": "true"}, {"isSpdn": false, "isWorldwideTaxable": false, "safeDaysRemaining": 0, "overThresholdDays": 0, "applicableTaxIdr": 72000000}, "WNI <= 183d in ID with PMK 18 cert => SPLN"],
+    ["O16", "CLIFF: WNI 184 days in ID WITH PMK 18/2021 cert -> SPDN", {"isWni": "true", "daysInIndonesia12m": "184", "meetsPmk18AbroadCriteria": "true"}, {"isSpdn": true, "isWorldwideTaxable": true, "safeDaysRemaining": 0, "overThresholdDays": 1, "applicableTaxIdr": 45500000}, "WNI > 183d in ID cannot be SPLN even if PMK 18 flag is checked"],
+    ["O17", "WNI 100 days with PMK 18 cert, KITAS flag ignored for WNI -> SPLN", {"isWni": "true", "daysInIndonesia12m": "100", "hasKitasOrIntent": "true", "meetsPmk18AbroadCriteria": "true"}, {"isSpdn": false, "isWorldwideTaxable": false, "applicableTaxIdr": 72000000}, "hasKitasOrIntent applies to WNA only; WNI rule uses <=183d & PMK 18"],
+    ["O18", "WNI 366 days in ID without PMK 18 cert -> SPDN", {"isWni": "true", "daysInIndonesia12m": "366"}, {"isSpdn": true, "isWorldwideTaxable": true, "safeDaysRemaining": 0, "overThresholdDays": 183, "applicableTaxIdr": 45500000}, "WNI resident full leap year => SPDN"],
+    ["O19", "PTKP K/0 on Rp 360M (SPDN)", {"ptkpCode": "K/0"}, {"ptkpIdr": 58500000, "pkpIdr": 301500000, "pph21TaxIdr": 44375000, "pph26TaxIdr": 72000000, "applicableTaxIdr": 44375000, "taxDiffIdr": 27625000}, "PKP 301.5M => 3M + 28.5M + 12.875M = 44,375,000"],
+    ["O20", "PTKP K/1 on Rp 360M (SPDN)", {"ptkpCode": "K/1"}, {"ptkpIdr": 63000000, "pkpIdr": 297000000, "pph21TaxIdr": 43250000, "pph26TaxIdr": 72000000, "applicableTaxIdr": 43250000, "taxDiffIdr": 28750000}, "PKP 297M => 31.5M + 11.75M = 43,250,000"],
+    ["O21", "PTKP K/2 on Rp 360M (SPDN)", {"ptkpCode": "K/2"}, {"ptkpIdr": 67500000, "pkpIdr": 292500000, "pph21TaxIdr": 42125000, "pph26TaxIdr": 72000000, "applicableTaxIdr": 42125000, "taxDiffIdr": 29875000}, "PKP 292.5M => 31.5M + 10.625M = 42,125,000"],
+    ["O22", "PTKP K/3 on Rp 360M (SPDN)", {"ptkpCode": "K/3"}, {"ptkpIdr": 72000000, "pkpIdr": 288000000, "pph21TaxIdr": 41000000, "pph26TaxIdr": 72000000, "applicableTaxIdr": 41000000, "taxDiffIdr": 31000000}, "PKP 288M => 31.5M + 9.5M = 41,000,000"],
+    ["O23", "Zero income (Rp 0) -> Rp 0 tax", {"annualIncomeIdr": "0"}, {"pkpIdr": 0, "pph21TaxIdr": 0, "pph26TaxIdr": 0, "applicableTaxIdr": 0, "taxDiffIdr": 0}, "0 gross income => 0 PPh 21 and 0 PPh 26"],
+    ["O24", "CLIFF: Income exact PTKP TK/0 (Rp 54,000,000)", {"annualIncomeIdr": "54000000"}, {"pkpIdr": 0, "pph21TaxIdr": 0, "pph26TaxIdr": 10800000, "applicableTaxIdr": 0, "taxDiffIdr": 10800000}, "Net 0 => PKP 0, PPh 21 = 0 vs PPh 26 = 10,800,000"],
+    ["O25", "CLIFF: PKP floor-to-1000 rounding (Rp 54,000,999)", {"annualIncomeIdr": "54000999"}, {"pkpIdr": 0, "pph21TaxIdr": 0, "pph26TaxIdr": 10800200, "applicableTaxIdr": 0}, "UU PPh Art. 17(4): net Rp 999 floors to PKP 0; PPh 26 HALF_UP = 10,800,200"],
+    ["O26", "CLIFF: First Rp 1,000 PKP (Rp 54,001,000)", {"annualIncomeIdr": "54001000"}, {"pkpIdr": 1000, "pph21TaxIdr": 50, "pph26TaxIdr": 10800200, "applicableTaxIdr": 50}, "PKP Rp 1,000 * 5% = Rp 50"],
+    ["O27", "BRACKET CLIFF: Tier 1 top PKP Rp 60M (gross Rp 114M)", {"annualIncomeIdr": "114000000"}, {"pkpIdr": 60000000, "pph21TaxIdr": 3000000, "pph26TaxIdr": 22800000, "applicableTaxIdr": 3000000}, "60M * 5% = 3,000,000"],
+    ["O28", "BRACKET CLIFF: Tier 2 start PKP Rp 60,001,000 (gross Rp 114,001,000)", {"annualIncomeIdr": "114001000"}, {"pkpIdr": 60001000, "pph21TaxIdr": 3000150, "pph26TaxIdr": 22800200, "applicableTaxIdr": 3000150}, "3,000,000 + 1,000*15% = 3,000,150"],
+    ["O29", "BRACKET CLIFF: Tier 2 top PKP Rp 250M (gross Rp 304M)", {"annualIncomeIdr": "304000000"}, {"pkpIdr": 250000000, "pph21TaxIdr": 31500000, "pph26TaxIdr": 60800000, "applicableTaxIdr": 31500000}, "3M + 190M*15% = 31,500,000"],
+    ["O30", "BRACKET CLIFF: Tier 3 top PKP Rp 500M (gross Rp 554M)", {"annualIncomeIdr": "554000000"}, {"pkpIdr": 500000000, "pph21TaxIdr": 94000000, "pph26TaxIdr": 110800000, "applicableTaxIdr": 94000000}, "31.5M + 250M*25% = 94,000,000"],
+    ["O31", "HIGH EARNER: Rp 1B gross (PPh 21 exceeds PPh 26)", {"annualIncomeIdr": "1000000000"}, {"pkpIdr": 946000000, "pph21TaxIdr": 227800000, "pph26TaxIdr": 200000000, "applicableTaxIdr": 227800000, "taxDiffIdr": -27800000}, "94M + 446M*30% = 227,800,000 vs PPh 26 200M (diff -27,800,000)"],
+    ["O32", "BRACKET CLIFF: Tier 5 (35%) PKP Rp 6B (gross Rp 6,054,000,000)", {"annualIncomeIdr": "6054000000"}, {"pkpIdr": 6000000000, "pph21TaxIdr": 1794000000, "pph26TaxIdr": 1210800000, "applicableTaxIdr": 1794000000}, "1,444M + 1,000M*35% = 1,794,000,000"],
+    ["O33", "WINDOW START 2021-02-17: PMK 18/2021 effective date", {"isWni": "true", "daysInIndonesia12m": "100", "meetsPmk18AbroadCriteria": "true"}, {"isSpdn": false, "isWorldwideTaxable": false, "applicableTaxIdr": 72000000}, "PMK 18/2021 effective start 2021-02-17 active", "2021-02-17", "boundary"],
+    ["O34", "WINDOW END 2026-12-31: Active law window end date", {}, {"isSpdn": true, "isWorldwideTaxable": true, "pph21TaxIdr": 45500000, "applicableTaxIdr": 45500000}, "Active window end 2026-12-31 active", "2026-12-31", "boundary"]
+  ]
+}

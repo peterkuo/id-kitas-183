@@ -39,14 +39,10 @@ for (const n of [180, 192, 512]) {
     for (let x = 0; x < n; x++) {
       const u = x + 0.5;
       const v = y + 0.5;
-      // Outer calendar/passport frame
       const dFrame = distToBox(u, v, n * 0.20, n * 0.24, n * 0.80, n * 0.78);
-      // Top binding ticks
       const dPin1 = distToSegment(u, v, n * 0.34, n * 0.16, n * 0.34, n * 0.28);
       const dPin2 = distToSegment(u, v, n * 0.66, n * 0.16, n * 0.66, n * 0.28);
-      // Horizontal header bar
       const dHeader = distToSegment(u, v, n * 0.20, n * 0.38, n * 0.80, n * 0.38);
-      // Progress bar inside card + 183 marker tick
       const dBar = distToSegment(u, v, n * 0.30, n * 0.56, n * 0.70, n * 0.56);
       const dTick = distToSegment(u, v, n * 0.60, n * 0.48, n * 0.60, n * 0.66);
       const dDot = Math.hypot(u - n * 0.60, v - n * 0.56);

@@ -1,0 +1,69 @@
+{
+  "version": "1.2.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "ID-PPH-IDR: Strict non-negative integer IDR parser (0..50,000,000,000, ungrouped, unsigned, 0 decimals)",
+      "regional": true
+    },
+    "isWniField": {
+      "kind": "field",
+      "basis": "Citizenship flag (false = WNA foreign national, true = WNI Indonesian citizen)",
+      "regional": true
+    },
+    "daysField": {
+      "kind": "field",
+      "basis": "Physical presence days in Indonesia in any 12-month period (0..366 integer)",
+      "regional": true
+    },
+    "kitasField": {
+      "kind": "field",
+      "basis": "WNA holds KITAS/KITAP or intent to reside in Indonesia (true / false)",
+      "regional": true
+    },
+    "pmk18Field": {
+      "kind": "field",
+      "basis": "WNI abroad >183d fulfills PMK 18/2021 criteria + DJP Surat Keterangan SPLN (true / false)",
+      "regional": true
+    },
+    "incomeField": {
+      "kind": "field",
+      "basis": "Annual gross IDR income for PPh 21 vs PPh 26 comparison (0..50,000,000,000)",
+      "regional": true
+    },
+    "ptkpField": {
+      "kind": "field",
+      "basis": "PTKP status code enum (TK/0, K/0, K/1, K/2, K/3)",
+      "regional": true
+    },
+    "wna183DayResidencyCliff": {
+      "kind": "boundary",
+      "basis": "UU PPh Art. 2 183-day cliff for WNA without KITAS: <=183d is SPLN (PPh 26 20% = Rp 72,000,000); 184d is SPDN (PPh 21 = Rp 45,500,000)",
+      "regional": true
+    },
+    "wnaSafeDaysCliff": {
+      "kind": "boundary",
+      "basis": "Safe days remaining before crossing 183-day threshold drops to 0 at 183 and floors at 0 thereafter",
+      "regional": true
+    }
+  }
+}

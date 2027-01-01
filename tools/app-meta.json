@@ -1,0 +1,52 @@
+{
+  "slug": "id-kitas-183",
+  "region": "ID",
+  "modelFamily": "M14",
+  "defaultLang": "id",
+  "themeColor": "#225443",
+  "bgColor": "#f7f7f4",
+  "displayNameEn": "ID 183-Day Tax & KITAS (Indonesia)",
+  "displayNameZh": "印尼 183 天稅務居民與 KITAS",
+  "shortName": "ID 183 & KITAS",
+  "descriptionEn": "Offline Indonesia 183-day tax residency (SPDN vs SPLN), WNA KITAS/KITAP intent rule, WNI PMK 18/2021 foreign residency criteria, and PPh 21 vs PPh 26 (20%) estimator.",
+  "langs": ["id", "en", "zh-TW"],
+  "presets": {
+    "wna184Spdn": {
+      "isWni": "false",
+      "daysInIndonesia12m": "184",
+      "hasKitasOrIntent": "false",
+      "meetsPmk18AbroadCriteria": "false",
+      "annualIncomeIdr": "360000000",
+      "ptkpCode": "TK/0"
+    },
+    "wna183Spln": {
+      "isWni": "false",
+      "daysInIndonesia12m": "183",
+      "hasKitasOrIntent": "false",
+      "meetsPmk18AbroadCriteria": "false",
+      "annualIncomeIdr": "360000000",
+      "ptkpCode": "TK/0"
+    },
+    "wna90KitasSpdn": {
+      "isWni": "false",
+      "daysInIndonesia12m": "90",
+      "hasKitasOrIntent": "true",
+      "meetsPmk18AbroadCriteria": "false",
+      "annualIncomeIdr": "360000000",
+      "ptkpCode": "TK/0"
+    },
+    "wni100Pmk18Spln": {
+      "isWni": "true",
+      "daysInIndonesia12m": "100",
+      "hasKitasOrIntent": "false",
+      "meetsPmk18AbroadCriteria": "true",
+      "annualIncomeIdr": "360000000",
+      "ptkpCode": "TK/0"
+    }
+  },
+  "lawScopeZh": "印尼所得稅法第 2 條（UU HPP No. 7/2021）與 PMK 18/PMK.03/2021 之 183 天稅務居民判定（SPDN／SPLN）、外籍人士 KITAS／KITAP 居留意圖規則、印尼公民海外居留 PMK 18/2021 認證要件，以及 PPh 21 累進稅率與 PPh 26 20% 稅額對照之三語桌機雙欄、手機觸控與 A4 列印",
+  "taskSummaryZh": "印尼 183 天稅務居民判定（SPDN／SPLN）、KITAS 意圖、WNI PMK 18/2021 認證與 PPh 21／PPh 26 稅額試算、CSV 匯出與 A4 列印",
+  "phoneMinimumZh": "觸控目標 ≥ 44px，首屏即見 3 項核心 KPI 指標（稅務身分、適用稅額、安全餘日）與完整明細",
+  "phoneReasonZh": "行動裝置快速確認印尼 183 天稅務居民身分（SPDN／SPLN）、KITAS 規則與預估稅負",
+  "desktopReasonZh": "桌面瀏覽器核對印尼 UU PPh Pasal 2、PMK 18/2021 要件、PPh 21／26 稅額明細與列印存檔"
+}

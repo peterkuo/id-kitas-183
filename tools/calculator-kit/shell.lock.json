@@ -1,0 +1,14 @@
+{
+  "shellVersion": "1.1.0-shell",
+  "slug": "id-kitas-183",
+  "defaultLang": "id",
+  "accent": "#225443",
+  "accentSoft": "#e4f1ec",
+  "hashes": {
+    "calc-shell.js": "b0179bcbbbf1a5904df55312889423a5b1330aedc36fe9255d317654d29b877f",
+    "sw.js": "f07253b9e997133f0666ed5bb412064d8e260d7170b8cfaed3478344485a0a67",
+    "site.js": "83bf09aa798d3caad838ef735c5ff5780c5780edb10ceca5ebe4e7ee7c015411",
+    "download.js": "d4f526e50cf5bfd6193c90619b737fbce98e9e0fa045367fc64124d702b7c581",
+    "style.css": "9c7cfa248a7f310252b5724f2b5f0f9e686cd551b700bc8e52fd82255d779a93"
+  }
+}

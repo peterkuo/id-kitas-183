@@ -57,3 +57,18 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs id-kitas-183
 - **公關佇列**：已透過 `publish-app.mjs id-kitas-183 --sync --queue` 投遞至 `webApps` 待合批收錄。
 
 - 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
+
+## v003 本機候選
+
+phase6 ID-KITAS-183-P1-001 incomeMillion 與 incomeRange 以合法欄位值對齊，維持原步距 10，原例 3500 往左一步及反向、上下界與恢復。 未改公式。未提交、發布或獨立驗收。
+
+## 本機交接
+
+phase9 T4 v003 本機靜態增量。0 錯誤、9 警告 → 0 錯誤、2 警告。LAW_META、複核期限缺完整適用起訖、原始複核日及官方依據，兩項保留待查。 Chrome 桌機與手機尺寸、網頁與離線證據見 _codex-review/lifecycle-20261229/phase9/T4/id-kitas-183.json。未提交、發布或獨立驗收。
+
+## v003 T3-LOW 法規修繕與 calculator-kit v1.2 升級（2027-01-01）
+- **架構升級**：升級至鎖定版 `calculator-kit v1.2`（`v1.1.0-shell`），由單一真實來源 `tools/calculator-kit/descriptor.json` 編譯產出 `calc.js` 與 `calc-descriptor.js`，並補齊三語（`id` / `en` / `zh-TW`）UI、`tools/test-profile.json`（`v003` confirmed）與 34 筆獨立手算 Oracle（`tools/oracles/compact.json` → `index.json` + `tools/r230-probes.json`）。
+- **法規修繕（`docs/LAW-SPEC.md` → `R0-VERIFIED`）**：
+  - 修正外籍人士（WNA）持有 KITAS/KITAP 或具居留意圖時，即使停留 `≤ 183` 天亦應判定為 **SPDN**（全球所得課稅）之規則（UU PPh Pasal 2）。
+  - 補齊印尼公民（WNI）海外居留預設為 **SPDN**、須同時符合在印尼 `≤ 183` 天及 **PMK 18/PMK.03/2021** 全數要件並取得 DJP *Surat Keterangan SPLN* 方為 **SPLN** 之規則。
+  - 保留 UU HPP No. 7/2021 累進 PPh 21（PKP 無條件捨去至千盾）與 PPh 26（20%）對照試算。

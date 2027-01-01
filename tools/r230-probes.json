@@ -1,0 +1,237 @@
+{
+  "amount": {
+    "digits": 0,
+    "decimal": ".",
+    "group": ",",
+    "allowGrouping": false,
+    "allowSpaceGrouping": false,
+    "signed": false,
+    "empty": null,
+    "zero": 0,
+    "grouped": [
+      "360,000,000",
+      null
+    ],
+    "min": "0",
+    "max": "50000000000",
+    "extra": [
+      [
+        "0",
+        0
+      ],
+      [
+        "54000000",
+        54000000
+      ],
+      [
+        "360000000",
+        360000000
+      ],
+      [
+        "50000000000",
+        50000000000
+      ],
+      [
+        "-1",
+        null
+      ],
+      [
+        "100.5",
+        null
+      ]
+    ],
+    "basis": "ID-PPH-IDR: Strict non-negative integer IDR parser (0..50,000,000,000, ungrouped, unsigned, 0 decimals)"
+  },
+  "fields": {
+    "isWniField": {
+      "field": "isWni",
+      "outputId": "isSpdn",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "true",
+        true
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "yes",
+          null
+        ],
+        [
+          "wni",
+          null
+        ]
+      ],
+      "basis": "Citizenship flag (false = WNA foreign national, true = WNI Indonesian citizen)"
+    },
+    "daysField": {
+      "field": "daysInIndonesia12m",
+      "outputId": "safeDaysRemaining",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "100",
+        83
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "367",
+          null
+        ],
+        [
+          "183.5",
+          null
+        ]
+      ],
+      "basis": "Physical presence days in Indonesia in any 12-month period (0..366 integer)"
+    },
+    "kitasField": {
+      "field": "hasKitasOrIntent",
+      "outputId": "isSpdn",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "true",
+        true
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "kitas",
+          null
+        ],
+        [
+          "1",
+          null
+        ]
+      ],
+      "basis": "WNA holds KITAS/KITAP or intent to reside in Indonesia (true / false)"
+    },
+    "pmk18Field": {
+      "field": "meetsPmk18AbroadCriteria",
+      "outputId": "isSpdn",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "true",
+        true
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "yes",
+          null
+        ],
+        [
+          "0",
+          null
+        ]
+      ],
+      "basis": "WNI abroad >183d fulfills PMK 18/2021 criteria + DJP Surat Keterangan SPLN (true / false)"
+    },
+    "incomeField": {
+      "field": "annualIncomeIdr",
+      "outputId": "pph26TaxIdr",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "100000000",
+        20000000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "50000000001",
+          null
+        ],
+        [
+          "1000.5",
+          null
+        ]
+      ],
+      "basis": "Annual gross IDR income for PPh 21 vs PPh 26 comparison (0..50,000,000,000)"
+    },
+    "ptkpField": {
+      "field": "ptkpCode",
+      "outputId": "ptkpIdr",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "K/3",
+        72000000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "TK/1",
+          null
+        ],
+        [
+          "K/4",
+          null
+        ]
+      ],
+      "basis": "PTKP status code enum (TK/0, K/0, K/1, K/2, K/3)"
+    }
+  },
+  "boundaries": {
+    "wna183DayResidencyCliff": {
+      "field": "daysInIndonesia12m",
+      "outputId": "applicableTaxIdr",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "182",
+        72000000
+      ],
+      "at": [
+        "183",
+        72000000
+      ],
+      "after": [
+        "184",
+        45500000
+      ],
+      "basis": "UU PPh Art. 2 183-day cliff for WNA without KITAS: <=183d is SPLN (PPh 26 20% = Rp 72,000,000); 184d is SPDN (PPh 21 = Rp 45,500,000)"
+    },
+    "wnaSafeDaysCliff": {
+      "field": "daysInIndonesia12m",
+      "outputId": "safeDaysRemaining",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "182",
+        1
+      ],
+      "at": [
+        "183",
+        0
+      ],
+      "after": [
+        "184",
+        0
+      ],
+      "basis": "Safe days remaining before crossing 183-day threshold drops to 0 at 183 and floors at 0 thereafter"
+    }
+  }
+}

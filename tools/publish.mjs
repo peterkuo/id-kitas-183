@@ -20,7 +20,7 @@ function syncDirectory() {
   if (/\/webApps(?:\.git)?$/i.test(origin)) return;
   const script = fileURLToPath(directoryTool);
   if (!existsSync(script)) throw Error('App pushed. Restore the sibling webapp-kit and retry to sync the public directory.');
-  execFileSync(process.execPath,[script],{stdio:'inherit'});
+  execFileSync(process.execPath,[script],{stdio:'inherit',windowsHide:true});
 }
 
 function publish() {
@@ -28,7 +28,7 @@ function publish() {
   if (git('branch', '--show-current') !== 'main' || git('status', '--porcelain')) {
     throw Error('Commit the intended changes on main before publishing.');
   }
-  validateDirectoryNames(JSON.parse(readFileSync('tools/directory-names.json','utf8')), 'id-kitas-183');
+  validateDirectoryNames(JSON.parse(readFileSync('tools/directory-names.json','utf8')));
   const heads = git('ls-remote', '--heads', 'origin');
   const hasMain = heads.split('\n').some(row => row.endsWith('\trefs/heads/main'));
   if (heads && !hasMain) throw Error('Remote already has another branch. Check destination.');
@@ -48,7 +48,7 @@ function publish() {
   }
   // Archive the previous public build, never the current preview.
   const releaseFiles = prior ? archiveRelease(remote) : [];
-  execFileSync(process.execPath, ['--test', 'tools/verify.mjs'], { stdio: 'inherit' });
+  execFileSync(process.execPath, ['--test', 'tools/verify.mjs'], { stdio: 'inherit', windowsHide: true });
   if (releaseFiles.length && git('status', '--porcelain', '--', ...releaseFiles)) {
     git('add', '--', ...releaseFiles);
     git('diff', '--cached', '--check');
